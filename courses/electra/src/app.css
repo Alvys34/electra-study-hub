@@ -933,3 +933,21 @@ sub { font-size: .7em; }
 .labs-cta:hover { border-color: #7dd3fc; box-shadow: 0 24px 60px rgba(0, 0, 0, .55), 0 0 40px rgba(56, 189, 248, .24); }
 .labs-cta .bench-cta-icon { background: linear-gradient(135deg, rgba(56, 189, 248, .22), rgba(14, 116, 144, .12)); border-color: rgba(56, 189, 248, .45); }
 .labs-cta .bench-cta-btn { background: linear-gradient(135deg, #7dd3fc, #0ea5e9); }
+
+/* exam-week cards on the course home (theory final + practical lab test) */
+.exam-week { margin: 0 0 18px; display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.exam-card {
+  display: grid; gap: 6px; align-content: start; padding: 18px 20px; border-radius: 20px; color: var(--ink);
+  background: linear-gradient(160deg, color-mix(in srgb, var(--c) 16%, var(--panel-2, #16213d)), var(--bg-2));
+  border: 1.5px solid color-mix(in srgb, var(--c) 55%, transparent);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, .3);
+  transition: transform .15s cubic-bezier(.2,.8,.2,1), box-shadow .2s, border-color .2s;
+}
+.exam-card:hover { transform: translateY(-2px); border-color: var(--c); box-shadow: 0 16px 40px rgba(0, 0, 0, .4); }
+.exam-card:focus-visible { outline: 3px solid var(--c); outline-offset: 3px; }
+.exam-when { font-family: var(--mono); font-size: var(--fs-ui, 13px); letter-spacing: .04em; text-transform: uppercase; color: var(--c); font-weight: 700; }
+.exam-card b { font-size: 1.25rem; }
+.exam-card > span:not(.exam-when):not(.exam-go) { color: var(--ink-2); line-height: 1.45; }
+.exam-go { margin-top: 6px; font-weight: 700; color: var(--c); }
+@media (max-width: 640px) { .exam-week { grid-template-columns: 1fr; gap: 10px; } .exam-card { padding: 15px 16px; } }
+@media (prefers-reduced-motion: reduce) { .exam-card { transition: none; } .exam-card:hover { transform: none; } }

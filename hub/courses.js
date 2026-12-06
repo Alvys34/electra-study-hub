@@ -14,7 +14,7 @@ export const COURSES = [
     path: 'courses/electra/',
     title: 'Circuit Analysis',
     subject: 'EMNG1001',
-    blurb: 'Units, resistors, Ohm’s law, series and parallel circuits, power and atomic theory. Wire and measure real circuits on a 3D bench.',
+    blurb: 'Units, resistors, Ohm’s law, series and parallel circuits, power and atomic theory, in-class Labs 1–9, and exam prep for the AC theory final and the practical lab test.',
     progressKey: 'electra.progress.v2',
     summary(read) {
       const learn = read('electra.progress.v2')?.learn || {};
@@ -24,19 +24,25 @@ export const COURSES = [
       const labs = read('electra.labs.v1') || {};
       const started = Object.values(labs.guide || {}).filter(g => g && Array.isArray(g.seen) && g.seen.length).length;
       const lastNum = String(labs.last?.lab ?? '').replace(/^lab/, ''); // older saves stored 'lab6'
-      const last = /^[6-9]$/.test(lastNum) ? { ...labs.last, lab: lastNum } : null;
+      const last = /^[1-9]$/.test(lastNum) ? { ...labs.last, lab: lastNum } : null;
+      // Exam week (Dec 2026): the theory final is Tue 8 Dec, the practical lab test Fri 11 Dec.
+      const now = new Date();
+      const exam = now < new Date(2026, 11, 9) ? { label: 'Prep the theory final · Tue 8 Dec', href: '#/final' }
+        : now < new Date(2026, 11, 12) ? { label: 'Prep the lab test · Fri 11 Dec', href: '#/labtest' } : null;
       return {
         stats: [
           ['Sheets read', `${UNITS.filter(sheet).length}/${UNITS.length}`],
           ['Bench labs', `${UNITS.filter(done).length}/${UNITS.length}`],
-          ['Labs 6–9', started ? `${started} started` : 'Not started'],
+          ['Labs 1–9', started ? `${started} started` : 'Not started'],
         ],
-        next: next
-          ? { label: `${sheet(next) ? 'Bench lab' : 'Read'} ${next.code} · ${next.title}`, href: `#/lesson/${next.id}${sheet(next) ? '/do' : ''}` }
-          : { label: 'All units done · Practice', href: '#/practice/mix' },
+        next: exam
+          ? exam
+          : next
+            ? { label: `${sheet(next) ? 'Bench lab' : 'Read'} ${next.code} · ${next.title}`, href: `#/lesson/${next.id}${sheet(next) ? '/do' : ''}` }
+            : { label: 'All units done · Practice', href: '#/practice/mix' },
         more: [last
           ? { label: `Continue Lab ${last.lab}`, href: `#/labs/${last.lab}${last.view === 'guide' ? '/guide' : ''}` }
-          : { label: 'In-class labs 6–9', href: '#/labs' }],
+          : { label: 'In-class labs 1–9', href: '#/labs' }],
       };
     },
   },

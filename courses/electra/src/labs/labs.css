@@ -354,3 +354,109 @@ label.chk { display: inline-flex; gap: 6px; align-items: center; font-size: 14.5
   .tbl td.diff::before { display: inline !important; margin-right: 6px; }
   .tbl tr:has(td:nth-of-type(1):last-child) { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* ---------------------------------------------------------------- Labs 1-5 additions */
+/* index with nine labs: three columns on desktop, compact rows on a phone */
+.lab-cards { grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); }
+.lab-card.off { opacity: .78; }
+.lc-n em { font-style: normal; font-weight: 600; margin-left: 6px; padding: 1px 7px; border-radius: 99px; background: var(--card-2); color: var(--ink-3); font-size: 11.5px; letter-spacing: .02em; }
+.test-note { margin-top: 14px; padding: 12px 16px; border-radius: var(--r); background: var(--card); border: 1px solid var(--line); border-left: 5px solid var(--acc); font-size: 16px; color: var(--ink-2); max-width: 760px; }
+.test-note a { font-weight: 700; white-space: nowrap; }
+@media (max-width: 640px) {
+  .lab-cards { gap: 10px; }
+  .lab-card { display: grid; grid-template-columns: 40px minmax(0, 1fr); column-gap: 12px; row-gap: 2px; padding: 14px; }
+  .lab-card > * { grid-column: 2; }
+  .lab-card .lc-i { grid-column: 1; grid-row: 1 / span 3; font-size: 26px; align-self: start; margin-top: 2px; }
+  .lab-card b { font-size: 19px; }
+  .lc-t { font-size: 14.5px; line-height: 1.45; }
+}
+
+/* colour-coded resistor */
+.sch .rbody { fill: #e8d6b0; stroke: #b59a64; stroke-width: 1.5; }
+.lw[data-theme="dark"] .sch .rbody { fill: #d9c49b; stroke: #8f7a4f; }
+.sch .band { stroke: rgba(0, 0, 0, .25); stroke-width: .8; }
+.sch .band.light { stroke: rgba(0, 0, 0, .45); }
+.sch .lv.bl { font-size: 18px; }
+.sch .leader { fill: none; stroke: var(--ink-3); stroke-width: 1.2; }
+
+/* potentiometer */
+.sch .pot-body { fill: var(--card-2); stroke: var(--wire); stroke-width: 2; }
+.sch .pot-knob { fill: var(--card); stroke: var(--wire); stroke-width: 2; }
+.sch .pot-ptr { stroke: var(--node); stroke-width: 4; stroke-linecap: round; }
+.sch .pot-arc { fill: none; stroke: var(--ink-3); stroke-width: 1.5; stroke-dasharray: 3 5; }
+.sch .tick { fill: none; stroke: var(--ink-3); stroke-width: 1.5; }
+.sch .pot-span.ga { stroke: var(--h1); stroke-width: 3; } .sch .pot-span.gb { stroke: var(--h2); stroke-width: 3; }
+.sch .pot-l.ga { fill: var(--h1); } .sch .pot-l.gb { fill: var(--h2); }
+.sch .il.gnd { fill: var(--ok); }
+.lw[data-motion="on"] .pots .sch .pot-ptr { transition: d .2s; }
+
+/* breadboard */
+.sch .bb { fill: var(--card); stroke: var(--line); stroke-width: 2; }
+.sch .bbh { fill: var(--card-2); stroke: var(--ink-3); stroke-width: 1; }
+.sch .rail { stroke-width: 2.4; }
+.sch .rail.rp { stroke: #dc2626; } .sch .rail.rn { stroke: #2563eb; }
+.lw[data-theme="dark"] .sch .rail.rn { stroke: #60a5fa; }
+.sch .strip { fill: none; stroke-width: 2.4; }
+.sch .strip.ga { stroke: var(--h1); } .sch .strip.gb { stroke: var(--h2); } .sch .strip.gc { stroke: var(--h3); stroke-dasharray: 5 4; }
+
+/* colour-code decoder and kit list */
+.cc-top { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
+.cc-fig { margin: 10px 0 4px; padding: 6px; border-radius: 10px; background: var(--bg); border: 1px solid var(--line); }
+.cc-fig svg { width: 100%; height: auto; max-height: 170px; display: block; }
+.cc-sel { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; margin: 8px 0; }
+.cc-b { display: flex; flex-direction: column; gap: 3px; font-size: 13px; font-weight: 700; color: var(--ink-3); text-transform: uppercase; letter-spacing: .03em; }
+.cc-b select { min-height: 44px; padding: 6px 8px; border-radius: 10px; border: 1.5px solid var(--line); background: var(--card); color: var(--ink); font: 600 15px 'DM Sans', sans-serif; text-transform: none; letter-spacing: 0; }
+.cc-q { font-weight: 600; color: var(--ink); margin: 8px 0; }
+.cc-steps { margin-top: 8px; }
+.kit-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 8px; }
+.kit-r { display: grid; grid-template-columns: auto 1fr; column-gap: 10px; align-items: center; padding: 8px 10px; border-radius: 10px; background: var(--card); border: 1px solid var(--line); }
+.kit-r b { font-family: 'JetBrains Mono', monospace; font-size: 15px; }
+.kit-r small { grid-column: 1 / -1; color: var(--ink-3); font-size: 12.5px; margin-top: 2px; }
+.kit-sw { display: inline-flex; gap: 3px; padding: 4px 6px; border-radius: 6px; background: #e8d6b0; }
+.kit-sw i { display: block; width: 7px; height: 20px; border-radius: 1px; box-shadow: 0 0 0 .5px rgba(0, 0, 0, .35); }
+
+/* tables with a short text field (colour bands) */
+.tbl td .fld.long { margin: 0; }
+.tbl td .fld.long .tag { display: none; }
+.tbl td .fld.long textarea { min-height: 46px; min-width: 14ch; font-family: 'JetBrains Mono', monospace; font-size: 14.5px; padding: 8px 10px; }
+@media (max-width: 640px) { .tbl td:has(.fld.long) { grid-column: 1 / -1; } }
+.tbl tbody th small { display: block; font-weight: 500; color: var(--ink-3); font-size: 13px; }
+
+/* row calculator pickers */
+.rowcalc { margin: 16px 0; }
+.rc-pick { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-bottom: 8px; }
+.rc-pick > span { font-size: 13px; font-weight: 700; color: var(--ink-3); text-transform: uppercase; letter-spacing: .04em; min-width: 72px; }
+.rowcalc .calc { margin-top: 6px; }
+
+/* stacked bars in the sums widget */
+.sbar { display: flex; height: 12px; border-radius: 6px; overflow: hidden; background: var(--card); border: 1px solid var(--line); margin-top: 6px; }
+.sbar.tot { height: 6px; margin-top: 3px; }
+.sbar i { display: block; height: 100%; }
+.sbar i.s0 { background: var(--h1); } .sbar i.s1 { background: var(--h2); } .sbar i.s2 { background: var(--h3); } .sbar i.s3 { background: var(--meas); }
+.sbar.tot i { background: var(--ink-3); }
+
+/* I-V plot */
+.ivsvg { width: 100%; height: auto; display: block; max-width: 560px; margin: 0 auto; overflow: visible; }
+.ivsvg .pg { stroke: var(--line); stroke-width: 1; }
+.ivsvg .pa { fill: none; stroke: var(--ink-3); stroke-width: 1.5; }
+.ivsvg .pt { fill: var(--ink-3); font: 500 12px 'DM Sans', sans-serif; }
+.ivsvg .pt.b { font-weight: 700; font-size: 13px; }
+.ivsvg .pt .sb { font-size: .8em; }
+.ivsvg .pl { fill: none; stroke-width: 2.4; stroke-linejoin: round; }
+.ivsvg .pp { stroke: var(--card-2); stroke-width: 1.5; }
+.ivsvg .s0, .legend .s0 { stroke: var(--h1); fill: var(--h1); background: var(--h1); }
+.ivsvg .s1, .legend .s1 { stroke: var(--h2); fill: var(--h2); background: var(--h2); }
+.ivsvg .s2, .legend .s2 { stroke: var(--h3); fill: var(--h3); background: var(--h3); }
+.ivsvg .s3, .legend .s3 { stroke: var(--meas); fill: var(--meas); background: var(--meas); }
+.ivsvg path.pl { fill: none; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 8px; font-size: 14px; color: var(--ink-2); }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend i { display: inline-block; width: 14px; height: 4px; border-radius: 2px; }
+.gsim .seg { margin-bottom: 8px; }
+.gs-d { font-size: 15px; }
+
+.sch .ghost { opacity: .22; }
+.sch .ghost .w, .sch .ghost .rz { stroke-dasharray: 5 5; }
+
+/* one clear keyboard-focus ring for every control (inputs show theirs on the box) */
+.lw :focus-visible:not(input):not(textarea) { outline: 3px solid var(--acc); outline-offset: 2px; }

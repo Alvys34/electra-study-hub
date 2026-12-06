@@ -1,4 +1,4 @@
-// Home.js - Unified mission map: all 10 units (Read + Do + Practice), quick drills, in-class Labs 6-9 and Free 3D Lab.
+// Home.js - Unified mission map: all 10 units (Read + Do + Practice), quick drills, exam-week prep (#/final, #/labtest), in-class Labs 1-9 and Free 3D Lab.
 import { UNITS } from '../core/units.js';
 import { LESSONS_V2 } from '../lesson/LessonPage.js';
 import { store, levelFor, levelName } from '../core/store.js';
@@ -37,6 +37,7 @@ export class Home {
     } catch { /* storage unavailable or corrupt */ }
 
     this.root.innerHTML = `<div class="home">
+      ${examWeek()}
       <section class="hero">
         <div class="hero-txt">
           <h1>Circuit Analysis</h1>
@@ -93,8 +94,8 @@ export class Home {
       <a class="bench-cta labs-cta" href="#/labs">
         <div class="bench-cta-icon">🧪</div>
         <div class="bench-cta-body">
-          <h3>In-class labs 6–9</h3>
-          <p>Combination circuits, Multisim and wye-delta, RC circuits, and the AC response of RC circuits. Read each lesson before class, then follow the guided steps on your phone at the bench.</p>
+          <h3>In-class labs 1–9</h3>
+          <p>From the colour code and your first meter readings to combination circuits, wye-delta and RC circuits. Read each lesson before class, then follow the guided steps on your phone at the bench.</p>
         </div>
         <span class="bench-cta-btn">Open labs →</span>
       </a>
@@ -201,6 +202,30 @@ export class Home {
 
   // browser Back while the cheat sheets are open: close them with the page
   unmount() { this.closeSheets?.(); }
+}
+
+// Exam week: Tue 8 Dec 2026 theory final, Fri 11 Dec practical lab test. The cards stay after the dates pass (still useful for review), just without the countdown.
+function examWeek() {
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const left = d => Math.round((d - today) / 864e5);
+  const when = (d, day) => {
+    const n = left(d);
+    return n > 1 ? `${day} · in ${n} days` : n === 1 ? `${day} · tomorrow` : n === 0 ? `${day} · today` : day;
+  };
+  return `<section class="exam-week" aria-label="Exam prep">
+    <a class="exam-card" href="#/final" style="--c:#38bdf8">
+      <span class="exam-when">${when(new Date(2026, 11, 8), 'Tue 8 Dec')}</span>
+      <b>Theory final</b>
+      <span>Rectangular ⇄ polar trainer, AC, RC, RL and RLC sheets, power triangle, and a 20-question mock test.</span>
+      <span class="exam-go">Start prepping →</span>
+    </a>
+    <a class="exam-card" href="#/labtest" style="--c:#34d399">
+      <span class="exam-when">${when(new Date(2026, 11, 11), 'Fri 11 Dec')}</span>
+      <b>Practical lab test</b>
+      <span>No-calculator tricks, random combined task cards from Labs 1–8, bench routines and a quick self-check.</span>
+      <span class="exam-go">Start prepping →</span>
+    </a>
+  </section>`;
 }
 
 export function renderTopbar(el) {

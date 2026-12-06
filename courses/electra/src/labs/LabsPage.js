@@ -1,15 +1,22 @@
-// LabsPage.js - the in-class labs (EMNG1001 Labs 6-9): #/labs (list), #/labs/<n> (lesson view),
+// LabsPage.js - the in-class labs (EMNG1001 Labs 1-9): #/labs (list), #/labs/<n> (lesson view),
 // #/labs/<n>/guide (guided step-by-step mode). Calm, light/dark, phone first.
 import './labs.css';
 import { labStore } from './labstore.js';
 import { Notebook, fieldHTML, tableHTML, calcHTML, calcResults, parseNum, pct, esc } from './labkit.js';
 import * as W from './widgets.js';
+import lab1 from './lab1.js';
+import lab2 from './lab2.js';
+import lab3 from './lab3.js';
+import lab4 from './lab4.js';
+import lab5 from './lab5.js';
 import lab6 from './lab6.js';
 import lab7 from './lab7.js';
 import lab8 from './lab8.js';
 import lab9 from './lab9.js';
 
-export const LABS = { 6: lab6, 7: lab7, 8: lab8, 9: lab9 };
+export const LABS = { 1: lab1, 2: lab2, 3: lab3, 4: lab4, 5: lab5, 6: lab6, 7: lab7, 8: lab8, 9: lab9 };
+/** Labs on Friday's practical lab test (Lab 9 was skipped in class). */
+export const ON_TEST = new Set([1, 2, 3, 4, 5, 6, 7, 8]);
 
 const SAFETY = [
   'Follow your instructor’s directions and the lab sheet. Use only the college’s kit and equipment.',
@@ -102,15 +109,16 @@ export class LabsPage {
       <main class="lw-main">
         <section class="lw-hero">
           <p class="kick">EMNG1001 · In-class labs</p>
-          <h1>Labs 6–9</h1>
+          <h1>Labs 1–9</h1>
           <p class="lead">Each lab has a <b>lesson</b> to read before class and a <b>guided mode</b> that walks you through the procedure one step at a time on your phone. Your readings stay on this device.</p>
+          <aside class="test-note"><b>Practical lab test: Labs 1–8.</b> Lab 9 was skipped, so it is not on the test. Expect one task that may combine several labs, done without a calculator. <a href="#/labtest">Practise for the lab test →</a></aside>
           ${resume}
         </section>
         <div class="lab-cards">${Object.values(LABS).map(L => {
           const g = labStore.guide(L.id), seen = g.seen.length, n = L.guide.length;
           const filled = Object.keys(labStore.notesFor(L.id)).length;
-          return `<a class="lab-card" href="#/labs/${L.num}">
-            <span class="lc-n">Lab ${L.num}</span>
+          return `<a class="lab-card${ON_TEST.has(L.num) ? '' : ' off'}" href="#/labs/${L.num}">
+            <span class="lc-n">Lab ${L.num}${ON_TEST.has(L.num) ? '' : ' <em>not on the lab test</em>'}</span>
             <span class="lc-i" aria-hidden="true">${L.icon}</span>
             <b>${L.title}</b>
             <span class="lc-t">${L.tagline}</span>
@@ -238,7 +246,10 @@ export class LabsPage {
     scope.querySelectorAll('[data-w]').forEach(el => {
       const fn = W[el.dataset.w];
       if (!fn) return;
-      const w = el.dataset.w === 'scope' ? fn(el, env, +el.dataset.arg || 1) : fn(el, el.dataset.w === 'kcl' ? this.nb : env);
+      const kind = el.dataset.w;
+      const w = kind === 'scope' ? fn(el, env, +el.dataset.arg || 1)
+        : kind === 'kcl' ? fn(el, this.nb)
+          : fn(el, env, { nb: this.nb, lab: this.lab, arg: el.dataset.arg });
       if (w) this.widgets.push(w);
     });
   }
@@ -271,7 +282,8 @@ export class LabsPage {
     this.root.querySelectorAll('[data-chk]').forEach(el => {
       const key = el.dataset.chk, mine = this.nb.num(key), exp = expected(key);
       if (mine == null || exp == null || !Number.isFinite(exp)) { el.textContent = ''; el.className = 'chk'; return; }
-      const ok = Math.abs(Math.abs(mine) - Math.abs(exp)) <= Math.max(Math.abs(exp) * 0.015, 1e-12);
+      // % answers are usually written to 1-2 decimals, so allow 0.05 percentage points as well as 1.5%
+      const ok = Math.abs(Math.abs(mine) - Math.abs(exp)) <= Math.max(Math.abs(exp) * 0.015, this.nb.field(key)?.unit === '%' ? 0.05 : 1e-12);
       el.textContent = ok ? '✓ matches the working' : '✗ doesn’t match the working yet';
       el.className = `chk ${ok ? 'ok' : 'no'}`;
     });
