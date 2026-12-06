@@ -6,6 +6,7 @@ A home page of interactive courses. Each course is its own app in `courses/<id>/
 |---|---|---|
 | ⚡ Circuit Analysis | `courses/electra/` | EMNG1001: 10 units with study sheets, hands-on 3D bench steps, practice and a free 3D lab, plus in-class Labs 6–9 (lesson + guided mode) |
 | 📐 Blueprint Reading & Metrology | `courses/metrology/` | CRN-20405: rules, conversions, calipers, micrometers, height gage and protractors, with movable instruments, a 10-problem lab per module, and shop projects 1–9 (measure a random part on a drawing) |
+| ∑ Mathematics for Engineering Technology I | `courses/math/` | MATH1160: 8 modules (chapters 1, 17, 6, 11) with lessons, hands-on tools (number line, synthetic division and the remainder theorem, exponent tiles, ac method), labs that read typed answers like `(2x - 1)(x + 3)` or `(-∞, 3]`, practice for every skill and a mixed practice test |
 
 ## Run it
 
@@ -40,6 +41,7 @@ that opens without a server or internet. It includes Labs 6–9; double-click it
 index.html            the hub page
 hub/                  hub code; courses.js lists the courses shown on the hub
 courses/<id>/         one folder per course, each with its own index.html, src/, docs/
+shared/               code more than one course uses (seeded random numbers, lab progress)
 vite.config.js        builds the hub and every course folder that has an index.html
 ```
 
