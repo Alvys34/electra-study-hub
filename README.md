@@ -4,7 +4,7 @@ A home page of interactive courses. Each course is its own app in `courses/<id>/
 
 | Course | Folder | What it covers |
 |---|---|---|
-| ⚡ Circuit Analysis | `courses/electra/` | EMNG1001: 10 units with study sheets, hands-on 3D bench steps, practice and a free 3D lab, plus in-class Labs 6–9 (lesson + guided mode) |
+| ⚡ Circuit Analysis | `courses/electra/` | EMNG1001: 10 units with study sheets, hands-on 3D bench steps, practice and a free 3D lab, in-class Labs 1–9 (lesson + guided mode), theory final prep with a rectangular ⇄ polar trainer (`#/final`) and no-calculator practical lab test prep (`#/labtest`) |
 | 📐 Blueprint Reading & Metrology | `courses/metrology/` | CRN-20405: rules, conversions, calipers, micrometers, height gage and protractors, with movable instruments, a 10-problem lab per module, and shop projects 1–9 (measure a random part on a drawing) |
 
 ## Run it
@@ -19,7 +19,7 @@ On Windows you can double-click `Start-Hub.bat` instead.
 ## Test it
 
 ```
-npm test         # metrology labs and instruments, and the Circuit Analysis Labs 6–9 content and theory numbers
+npm test         # metrology labs and instruments, and the Circuit Analysis Labs 1–9, final prep and lab test prep content and numbers
 ```
 
 ## Publish it
@@ -32,7 +32,7 @@ Turn it on once in the repo: **Settings → Pages → Source: GitHub Actions**.
 ## Offline copy
 
 `npm run standalone:electra` writes `release/Circuit Analysis/Open Circuit Analysis.html` (Circuit Analysis), a single file with everything inlined
-that opens without a server or internet. It includes Labs 6–9; double-click it, or copy it to a phone.
+that opens without a server or internet. It includes Labs 1–9 and the exam prep; double-click it, or copy it to a phone.
 
 ## Layout
 
