@@ -13,6 +13,6 @@
 
 ## Shared code
 
-Right now everything lives inside `courses/electra/`. When a second course needs one of its pieces (the 3D
+`shared/` holds `rng.js` (seeded random problems) and `lab.js` (lab progress: current problem, solved, revealed). Metrology and Engineering Math both use them. When another course needs a piece (the 3D
 `Stage`, the glossary chips, the lesson page, the progress store), move that piece to `shared/` and import it
 from both courses, rather than copying it.
