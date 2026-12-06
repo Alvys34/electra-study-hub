@@ -197,3 +197,30 @@ test('saved progress survives a reload (electra.final.v1)', async () => {
   assert.equal(JSON.parse(mem['electra.final.v1']).drill.right, 5);
   delete globalThis.localStorage;
 });
+
+test('options are fair: no power factor over 100%, numeric options ≥4% apart, measured P never above S', () => {
+  const R = rng(77);
+  for (let i = 0; i < 3000; i++) {
+    for (const t of ['impedance', 'power']) {
+      const q = topicQ(R, t, 'mc');
+      if (!q.fields || q.fields.length !== 1 || !q.options) continue;
+      const vals = q.options.map(o => parseFloat(o.replace('−', '-')));
+      if (q.fields[0].unit === '%') assert.ok(vals.every(v => v <= 100), `PF option over 100%: ${q.options}`);
+      const s = vals.slice().sort((a, b) => a - b);
+      for (let k = 1; k < s.length; k++) assert.ok(s[k] - s[k - 1] > Math.max(0.03 * Math.abs(s[k - 1]), 0.01), `options too close: ${q.options}`);
+      if (q.gen === 'pq-meas') {
+        const [, E, I] = q.stem.match(/reads (\d+) V and the clamp-on ammeter ([\d.]+) A/);
+        assert.ok(q.fields[0].ans <= E * I, `P ${q.fields[0].ans} > S ${E * I}`);
+      }
+    }
+  }
+});
+
+test('typed answers: text that is not a number is not "blank", so it gets a hint', async () => {
+  const { grade } = await import('../src/final/qview.js');
+  const q = { kind: 'in', fields: [{ ans: 5 }, { ans: 53.13, angle: true }] };
+  assert.equal(grade(q, null).empty, true);
+  const g = grade(q, { vals: ['abc', ''] });
+  assert.equal(g.empty, false); assert.equal(g.ok, false); assert.deepEqual(g.per, [null, null]);
+  assert.equal(grade(q, { vals: ['5', '53,13'] }).ok, true);
+});

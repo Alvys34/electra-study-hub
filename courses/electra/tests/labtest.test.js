@@ -227,3 +227,12 @@ test('quiz and troubleshooter are well formed', () => {
   const ids = LISTS.flatMap(l => l.items.map(i => i.id));
   assert.equal(new Set(ids).size, ids.length, 'checklist ids unique');
 });
+
+test('task cards: series node step names the real bottom node', () => {
+  for (let seed = 1; seed <= 200; seed++) {
+    const t = makeTask({ tpl: 'series', level: 1, seed });
+    const step = t.steps.find(s => /Node voltages/.test(s.t));
+    const last = 'ABCD'[t.rs.length];
+    assert.match(step.t, new RegExp(`black lead on ${last}\\b`), `seed ${seed}: ${t.rs.length} resistors`);
+  }
+});

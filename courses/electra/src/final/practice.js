@@ -81,6 +81,12 @@ export class Practice {
         msg.className = `fn-fmsg ${g.per[i] === true ? 'ok' : 'no'}`;
       });
     }
+    if (q.kind === 'in' && g.per.some(p => p == null)) {
+      // a blank or non-number box: point at it, but don't count a try for a typo
+      fb.className = 'fn-fb no'; fb.textContent = 'Fill every box with a number, then check again.';
+      card.querySelector('[aria-invalid="true"]')?.focus();
+      return;
+    }
     this.record(g.ok);
     if (g.ok) this.solved();
     else {

@@ -7,7 +7,7 @@
 // `value` is the exact theory value. Nothing here is ever a measurement: the page leaves every "Measured"
 // box empty for the student.
 import { tidy, show, sig, isRounded, divWork, mulWork, posWork, rng } from './handmath.js';
-import { encode, resistorArt, bandText, decodeSteps } from './colorcode.js';
+import { encode, resistorArt, bandText, decodeSteps, MULT } from './colorcode.js';
 import { svg, wire, dot, node, text, res, cap, battery, sw } from '../labs/svg.js';
 
 export const LEVELS = [
@@ -43,9 +43,10 @@ const row = (key, label, unit, value, how, kind) => ({ key, label, unit, value: 
 const supplyRow = vs => ({ key: 'Vs', label: `V${sub('s')} at the circuit`, unit: 'V', value: vs, kind: 'V', predict: false,
   how: 'Voltmeter across the supply leads where they join the breadboard.' });
 
+const zerosTxt = m => { const z = Math.round(Math.log10(MULT[m])); return z > 0 ? `add ${z} zero${z === 1 ? '' : 's'}` : z === 0 ? 'no zeros' : `× ${MULT[m]}`; };
 function colourStep(rs, level) {
   if (level < 2) return null;
-  return { t: 'Read the colour bands (Lab 1)', h: `<ul>${rs.map(R => `<li><b>${R.name}</b>: ${bandText(R.bands)} → ${decodeSteps(R.bands)[0].replace(/^Digits: /, '')} ${val(R.r)} ±5%.</li>`).join('')}</ul>
+  return { t: 'Read the colour bands (Lab 1)', h: `<ul>${rs.map(R => `<li><b>${R.name}</b>: ${bandText(R.bands)} → ${decodeSteps(R.bands)[0].replace(/^Digits: /, '').replace(/\.$/, '')}, ${R.bands[2]} = ${zerosTxt(R.bands[2])} → <b>${val(R.r)}</b> ±5%.</li>`).join('')}</ul>
     <p>Write each value down <i>before</i> you build, then check one or two with the ohmmeter.</p>` };
 }
 /** Pick the candidate with the fewest rounded answers (ties: the first one found, so a seed always gives the same card). */
@@ -91,10 +92,10 @@ function seriesTask(r, level) {
     { t: 'Each voltage (V = I × R, or the divider ratio)', h: `<ul>${rs.map((R, i) => `<li>V${sub(i + 1)}: ${mulWork(Ir, k(R.r), 'V').text}${isRounded(Ir) && Math.abs(Ir * k(R.r) - Vs[i]) > 0.0005 ? ` (with the unrounded current: ${qv(Vs[i], 'V')})` : ''}</li>`).join('')}</ul>
       <p>Sanity: the biggest resistor (${rs.reduce((a, b) => (b.r > a.r ? b : a)).name}) takes the biggest share.</p>` },
     { t: 'KVL check (Lab 4)', h: `${Vs.map(v => show(v)).join(' + ')} = ${show(Vs.reduce((a, b) => a + b, 0))} V ≈ V${sub('s')} = ${vs} V ✓. The drops add up to the supply.` },
-    { t: 'Node voltages, black lead on D (Lab 2)', h: `${nodes.map((n, i) => `V${sub(n)} ${q(nodeV[i], 'V')}`).join(', ')}. Each node is the supply minus the drops above it. Move the black lead to another node and every reading shifts by that node’s voltage.` },
+    { t: `Node voltages, black lead on ${nodes[nodes.length - 1]} (Lab 2)`, h: `${nodes.map((n, i) => `V${sub(n)} ${q(nodeV[i], 'V')}`).join(', ')}. Each node is the supply minus the drops above it. Move the black lead to another node and every reading shifts by that node’s voltage.` },
     { t: 'Power check', h: `Biggest: P = I² × R = ${show(Ir)}² × ${show(k(rs.reduce((a, b) => (b.r > a.r ? b : a)).r), 4)} ${q(Ir * Ir * k(rs.reduce((a, b) => (b.r > a.r ? b : a)).r), 'mW')}, well under 250 mW (¼ W) ✓.` },
   ].filter(Boolean);
-  let b = battery(50, 50, 230, { val: level === 1 ? `${vs} V` : `${vs} V` });
+  let b = battery(50, 50, 230, { val: `${vs} V` });
   const lab = R => (level === 1 ? val(R.r) : '');
   if (rs.length === 2) {
     b += res(50, 50, 330, 50, { name: 'R_1', val: lab(rs[0]) }) + res(330, 50, 330, 230, { name: 'R_2', val: lab(rs[1]) }) + wire([[330, 230], [50, 230]]);
@@ -376,7 +377,7 @@ function bridgeTask(r, level) {
   b += res(220, 160, 220, 270, { name: 'R_4', side: 'a' }) + res(400, 160, 400, 270, { name: 'R_6' });
   b += R7 ? res(60, 270, 220, 270, { name: 'R_7', side: 'b' }) : wire([[60, 270], [220, 270]]);
   b += wire([[220, 270], [400, 270]]);
-  b += node(220, 50, 'B', 0, -12, 'middle') + node(220, 160, 'C', -12, -8) + node(400, 160, 'D', 12, 22, 'start') + node(220, 270, 'E', 0, 26, 'middle');
+  b += node(60, 50, 'A', -10, -10) + (R7 ? node(60, 270, 'F', -10, 22) : '') + node(220, 50, 'B', 0, -12, 'middle') + node(220, 160, 'C', -12, -8) + node(400, 160, 'D', 12, 22, 'start') + node(220, 270, 'E', 0, 26, 'middle');
   return {
     rs, vs, rows, steps,
     svg: svg(480, 310, b, 'Bridge circuit with a delta of R2, R3 and R5'),

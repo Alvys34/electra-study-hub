@@ -183,7 +183,7 @@ export const SHEETS = {
           ${ex('Example (sample Q7 style)', 'Series RL, 120 V, R = 40 Ω, X<sub>L</sub> = 30 Ω, I = 2.4 A', [['', 'P = 2.4² × 40 = 230.4 W'], ['', 'Q = 2.4² × 30 = 172.8 VAR'], ['', 'S = 120 × 2.4 = 288 VA; check √(230.4² + 172.8²) = 288 ✓'], ['', 'PF = 230.4 ÷ 288 = 80%; θ = 36.87° lagging']])}` },
       { kicker: 'Adding loads', title: 'Several parts: add P’s, add Q’s',
         html: `${ex('Example (sample RL Q20)', 'Resistors use 7 W and 12 W; coils take 15 VAR and 8 VAR; E = 240 V. Find I.', [['', 'P = 19 W; Q = 23 VAR'], ['', 'S = √(19² + 23²) = 29.83 VA'], ['S = E × I, so', 'I = S ÷ E = 29.83 ÷ 240 = 0.12 A']])}
-          <div class="warn"><b>Two slips in the sample keys</b>, so you don’t get thrown:<br>• RL Q20: the key’s 8.045 A is E ÷ S (240 ÷ 29.83), which isn’t a current. The working above gives 0.12 A.<br>• RC Q6 (120 V, R = 300 Ω, X<sub>C</sub> = 400 Ω): P = E² ÷ R = 120² ÷ 300 = 48 W. The key’s 36 is Q (36 VAR). Ask your instructor if you see these on the real test.</div>` },
+          <div class="warn"><b>Two slips in the sample keys</b>, so you don’t get thrown:<br>• RL Q20: the key’s 8.045 A is E ÷ S (240 ÷ 29.83), which isn’t a current. The working above gives 0.12 A.<br>• RC Q6 (parallel RC, 120 V, R = 300 Ω, X<sub>C</sub> = 400 Ω): P = E² ÷ R = 120² ÷ 300 = 48 W. The key’s 36 is Q (36 VAR). Ask your instructor if you see these on the real test.</div>` },
     ],
   },
   rc: {

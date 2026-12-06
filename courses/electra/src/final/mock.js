@@ -91,7 +91,8 @@ export class Mock {
     const marks = this.qs.map((q, i) => grade(q, this.run.answers[i]).ok);
     const byTopic = {};
     this.qs.forEach((q, i) => { const t = (byTopic[q.topic] ||= { right: 0, total: 0 }); t.total++; if (marks[i]) t.right++; });
-    const result = { score: marks.filter(Boolean).length, total: this.qs.length, date: Date.now(), byTopic, seed: this.run.seed, answers: this.run.answers, timeUp, mins: this.run.mins, took: Date.now() - this.run.started };
+    const took = Math.min(Date.now() - this.run.started, this.run.mins ? this.run.mins * 60000 : Infinity);   // a run that timed out while the page was closed counts as the full time
+    const result = { score: marks.filter(Boolean).length, total: this.qs.length, date: Date.now(), byTopic, seed: this.run.seed, answers: this.run.answers, timeUp, mins: this.run.mins, took };
     finalStore.finishMock(result);
     this.results(result);
   }
@@ -99,6 +100,7 @@ export class Mock {
   /* ------------------------------------------------------------ results */
   results(r) {
     clearInterval(this.tick); this.o.onTimer?.('');
+    if (r.mins != null) this.mins = r.mins;   // "Try a fresh mock" keeps the timer you chose
     const qs = mockSet(r.seed), pct = Math.round((r.score / r.total) * 100);
     const msg = pct >= 85 ? 'Strong. Keep it warm with a few drill rounds.' : pct >= 65 ? 'Good base. Go over the misses below, then drill your weakest topic.' : 'Worth another pass: read the sheets for the red topics, drill, and try a fresh mock.';
     const mins = Math.max(1, Math.round(r.took / 60000));

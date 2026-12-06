@@ -282,7 +282,8 @@ export class LabsPage {
     this.root.querySelectorAll('[data-chk]').forEach(el => {
       const key = el.dataset.chk, mine = this.nb.num(key), exp = expected(key);
       if (mine == null || exp == null || !Number.isFinite(exp)) { el.textContent = ''; el.className = 'chk'; return; }
-      const ok = Math.abs(Math.abs(mine) - Math.abs(exp)) <= Math.max(Math.abs(exp) * 0.015, 1e-12);
+      // % answers are usually written to 1-2 decimals, so allow 0.05 percentage points as well as 1.5%
+      const ok = Math.abs(Math.abs(mine) - Math.abs(exp)) <= Math.max(Math.abs(exp) * 0.015, this.nb.field(key)?.unit === '%' ? 0.05 : 1e-12);
       el.textContent = ok ? '✓ matches the working' : '✗ doesn’t match the working yet';
       el.className = `chk ${ok ? 'ok' : 'no'}`;
     });

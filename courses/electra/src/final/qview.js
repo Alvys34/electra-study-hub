@@ -45,7 +45,8 @@ export function grade(q, ans) {
   if (!ans) return { ok: false, per: [], empty: true };
   if (q.kind === 'mc') return { ok: ans.opt === q.correct, per: [ans.opt === q.correct] };
   const per = q.fields.map((f, i) => { const v = parseAns(ans.vals?.[i]); return v == null ? null : isRight(f, v); });
-  return { ok: per.every(p => p === true), per, empty: per.every(p => p == null) };
+  // empty = nothing typed at all; text that isn't a number ('abc') is not empty, it gets a per-box hint
+  return { ok: per.every(p => p === true), per, empty: (ans.vals || []).every(v => String(v ?? '').trim() === '') };
 }
 
 /** A specific nudge for a wrong typed value, or ''. */

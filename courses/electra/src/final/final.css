@@ -210,3 +210,22 @@
   .fnl .sec { break-inside: avoid; }
 }
 .fnl .steps .eq { display: block; text-align: left; }
+
+/* phone: the plane is drawn at ~70% of its 400-unit size, so lift its labels back to a readable size */
+@media (max-width: 520px) {
+  .fnl .fn-plane .fn-tick { font-size: 16px; }
+  .fnl .fn-plane .fn-axl { font-size: 17px; }
+  .fnl .fn-plane .fn-lre, .fnl .fn-plane .fn-lim, .fnl .fn-plane .fn-lm { font-size: 20px; }
+  .fnl .fn-plane .fn-angl { font-size: 22px; }
+}
+@media (pointer: coarse) { .fnl .fn-plane .fn-hit { r: 30px; } }
+@media (max-width: 520px) {
+  .fnl .fn-plane .fn-qs { font-size: 17px; }
+  .fnl svg[data-fn="tris"] .fn-lre, .fnl svg[data-fn="tris"] .fn-lim, .fnl svg[data-fn="tris"] .fn-lm { font-size: 19px; }
+  .fnl svg[data-fn="tris"] .fn-angl.sm { font-size: 15px; }
+  .fnl svg[data-fn="tris"] .fn-cap { font-size: 16px; }
+  .fnl svg[data-fn="curve"] .fn-tick { font-size: 17px; }
+  .fnl svg[data-fn="curve"] .fn-markl { font-size: 15px; }
+  .fnl svg[data-fn="curve"] .fn-cap { font-size: 18px; }
+}
+.fn-reset .linkish { display: inline-flex; align-items: center; min-height: 40px; }

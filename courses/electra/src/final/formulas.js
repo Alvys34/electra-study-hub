@@ -4,7 +4,7 @@
 export const FORMULAS = [
   { title: 'Complex numbers', rows: [
     ['Rect → polar', 'M = √(a² + b²) &nbsp; θ = tan⁻¹(b ÷ a), then fix the quadrant'],
-    ['Quadrant fix', 'a &lt; 0 and b &gt; 0: add 180° · a &lt; 0 and b &lt; 0: subtract 180°'],
+    ['Quadrant fix', 'Sketch first. If a &lt; 0, the calculator’s tan⁻¹ is off by 180°: b &gt; 0 add 180°, b &lt; 0 subtract 180°'],
     ['Polar → rect', 'a = M cos θ &nbsp; b = M sin θ'],
     ['On the axes', 'j = 1∠90° · −j = 1∠−90° · −1 = 1∠180°'],
     ['Operations', '± in rectangular · × ÷ in polar (× adds angles, ÷ subtracts) · 1/(M∠θ) = (1/M)∠−θ'],

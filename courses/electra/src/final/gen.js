@@ -60,15 +60,15 @@ function numQ(R, o) {
   // options
   const val = x => r2((o.abs ? Math.abs(x) : x) / e.m);
   const right = val(o.x);
-  const far = (v, list) => list.every(w => Math.abs(w - v) > Math.max(0.012 * Math.abs(w), 0.011));
+  const far = (v, list) => list.every(w => Math.abs(w - v) > Math.max(0.04 * Math.abs(w), 0.011)); // options at least 4% apart: rounding mid-way must not land on a wrong option
   const opts = [right];
   for (const w of o.wrongs || []) {
     const v = val(w);
-    if (Number.isFinite(v) && (o.allowNeg || v > 0) && far(v, opts)) opts.push(v);
+    if (Number.isFinite(v) && (o.allowNeg || v > 0) && !(o.max != null && v > o.max) && far(v, opts)) opts.push(v);
     if (opts.length === 4) break;
   }
   const fill = [1.25, 0.8, 1.5, 0.6, 2, 0.5, 1.1, 0.9, 3];
-  for (let i = 0; opts.length < 4 && i < fill.length; i++) { const v = r2(right * fill[i]); if (far(v, opts)) opts.push(v); }
+  for (let i = 0; opts.length < 4 && i < fill.length; i++) { const v = r2(right * fill[i]); if (!(o.max != null && v > o.max) && far(v, opts)) opts.push(v); }
   const sorted = opts.slice().sort((a, b) => a - b);
   const fmt = v => (e.unit === '°' ? `${n2(v)}°` : e.unit === '%' ? `${n2(v)}%` : `${n2(v)} ${e.unit}`);
   q.options = sorted.map(fmt);
@@ -319,7 +319,7 @@ function rcQ(R, o = {}) {
       const cs = [pick(R, CAPS), pick(R, CAPS), pick(R, [2.2, 4.7, 10, 22])].slice(0, pick(R, [2, 3])).map(c => c * 1e-6);
       const tot = k === 'cser' ? K.capSeries(cs) : K.capParallel(cs), other = k === 'cser' ? K.capParallel(cs) : K.capSeries(cs);
       const list = cs.map(c => show(c, 'F')).join(', ');
-      return numQ(R, { ...T, gen: 'rc-' + k, stem: `Capacitors of ${list} are connected in ${k === 'cser' ? 'series' : 'parallel'}. What is the total capacitance?`, label: 'C<sub>T</sub>', x: tot, u: 'F', force: 'µ', steps: k === 'cser' ? [st('Series capacitors combine like parallel resistors (reciprocals):', `1/C<sub>T</sub> = ${cs.map(c => `1/${n2(c * 1e6)}`).join(' + ')} → C<sub>T</sub> = <b>${show(tot, 'F')}</b>`), st('Check:', 'C<sub>T</sub> is smaller than the smallest capacitor ✓')] : [st('Parallel capacitors simply add:', `C<sub>T</sub> = ${cs.map(c => n2(c * 1e6)).join(' + ')} = <b>${show(tot, 'F')}</b>`)], wrongs: [other, tot * 2, tot / 2], note: 'Capacitors are the opposite of resistors: parallel adds, series uses reciprocals.' });
+      return numQ(R, { ...T, gen: 'rc-' + k, stem: `Capacitors of ${list} are connected in ${k === 'cser' ? 'series' : 'parallel'}. What is the total capacitance?`, label: 'C<sub>T</sub>', x: tot, u: 'F', force: 'µ', steps: k === 'cser' ? [st('Series capacitors combine like parallel resistors (reciprocals):', `1/C<sub>T</sub> = ${cs.map(c => `1/${n2(c * 1e6)}`).join(' + ')} → C<sub>T</sub> = <b>${eng(tot, 'F', 'µ').s}</b>`), st('Check:', 'C<sub>T</sub> is smaller than the smallest capacitor ✓')] : [st('Parallel capacitors simply add:', `C<sub>T</sub> = ${cs.map(c => n2(c * 1e6)).join(' + ')} = <b>${eng(tot, 'F', 'µ').s}</b>`)], wrongs: [other, tot * 2, tot / 2], note: 'Capacitors are the opposite of resistors: parallel adds, series uses reciprocals.' });
     }
     case 'q': {
       const q = Cv * E;
@@ -388,10 +388,10 @@ function acQ(R, o = {}) {
   const T = { topic: 'ac', form: o.form };
   const Vp = pick(R, [10, 12, 20, 25, 50, 100, 120, 155.6, 169.7, 200, 340]);
   switch (k) {
-    case 'rms': return numQ(R, { ...T, gen: 'ac-rms', stem: `A sine wave has a peak voltage of ${n2(Vp)} V. What is its rms (effective) value?`, label: 'V<sub>rms</sub>', x: K.rmsFromPeak(Vp), u: 'V', steps: [st('rms = 0.707 × peak:', `V<sub>rms</sub> = 0.707 × ${n2(Vp)} = <b>${n2(K.rmsFromPeak(Vp))} V</b>`)], wrongs: [K.avgFromPeak(Vp), Vp / 0.707, 2 * Vp] });
-    case 'rmspp': { const Vpp = pick(R, [10, 20, 30, 40, 100, 340]); return numQ(R, { ...T, gen: 'ac-rmspp', stem: `What is the rms voltage of a sine wave that measures ${Vpp} V peak-to-peak?`, label: 'V<sub>rms</sub>', x: K.rmsFromPeak(Vpp / 2), u: 'V', steps: [st('Peak first (half of peak-to-peak):', `V<sub>p</sub> = ${Vpp} ÷ 2 = ${n2(Vpp / 2)} V`), st('Then rms:', `V<sub>rms</sub> = 0.707 × ${n2(Vpp / 2)} = <b>${n2(K.rmsFromPeak(Vpp / 2))} V</b>`)], wrongs: [K.rmsFromPeak(Vpp), Vpp / 2, 0.637 * Vpp / 2] }); }
-    case 'peak': { const Vr = pick(R, [120, 240, 12, 24, 208, 277, 347]); return numQ(R, { ...T, gen: 'ac-peak', stem: `An outlet measures ${Vr} V rms. What is the peak voltage?`, label: 'V<sub>p</sub>', x: K.peakFromRms(Vr), u: 'V', steps: [st('Peak = rms ÷ 0.707 (or × 1.414):', `V<sub>p</sub> = ${Vr} × 1.414 = <b>${n2(K.peakFromRms(Vr))} V</b>`)], wrongs: [Vr * 0.707, 2 * Vr, 2 * K.peakFromRms(Vr)] }); }
-    case 'avg': return numQ(R, { ...T, gen: 'ac-avg', stem: `A sine wave peaks at ${n2(Vp)} V. What is its average value over one half cycle?`, label: 'V<sub>avg</sub>', x: K.avgFromPeak(Vp), u: 'V', steps: [st('Half-cycle average = 0.637 × peak (over a full cycle the average is 0):', `V<sub>avg</sub> = 0.637 × ${n2(Vp)} = <b>${n2(K.avgFromPeak(Vp))} V</b>`)], wrongs: [K.rmsFromPeak(Vp), Vp / 2, 0] });
+    case 'rms': return numQ(R, { ...T, gen: 'ac-rms', stem: `A sine wave has a peak voltage of ${n2(Vp)} V. What is its rms (effective) value?`, label: 'V<sub>rms</sub>', x: K.rmsFromPeak(Vp), u: 'V', steps: [st('rms = peak × 0.707 (exactly: peak ÷ √2):', `V<sub>rms</sub> = ${n2(Vp)} ÷ √2 = <b>${n2(K.rmsFromPeak(Vp))} V</b>`)], wrongs: [K.avgFromPeak(Vp), Vp / 0.707, 2 * Vp] });
+    case 'rmspp': { const Vpp = pick(R, [10, 20, 30, 40, 100, 340]); return numQ(R, { ...T, gen: 'ac-rmspp', stem: `What is the rms voltage of a sine wave that measures ${Vpp} V peak-to-peak?`, label: 'V<sub>rms</sub>', x: K.rmsFromPeak(Vpp / 2), u: 'V', steps: [st('Peak first (half of peak-to-peak):', `V<sub>p</sub> = ${Vpp} ÷ 2 = ${n2(Vpp / 2)} V`), st('Then rms:', `V<sub>rms</sub> = ${n2(Vpp / 2)} ÷ √2 = <b>${n2(K.rmsFromPeak(Vpp / 2))} V</b>`)], wrongs: [K.rmsFromPeak(Vpp), Vpp / 2, 0.637 * Vpp / 2] }); }
+    case 'peak': { const Vr = pick(R, [120, 240, 12, 24, 208, 277, 347]); return numQ(R, { ...T, gen: 'ac-peak', stem: `An outlet measures ${Vr} V rms. What is the peak voltage?`, label: 'V<sub>p</sub>', x: K.peakFromRms(Vr), u: 'V', steps: [st('Peak = rms × 1.414 (exactly: rms × √2):', `V<sub>p</sub> = ${Vr} × √2 = <b>${n2(K.peakFromRms(Vr))} V</b>`)], wrongs: [Vr * 0.707, 2 * Vr, 2 * K.peakFromRms(Vr)] }); }
+    case 'avg': return numQ(R, { ...T, gen: 'ac-avg', stem: `A sine wave peaks at ${n2(Vp)} V. What is its average value over one half cycle?`, label: 'V<sub>avg</sub>', x: K.avgFromPeak(Vp), u: 'V', steps: [st('Half-cycle average = 0.637 × peak (over a full cycle the average is 0):', `V<sub>avg</sub> = 2 × ${n2(Vp)} ÷ π = <b>${n2(K.avgFromPeak(Vp))} V</b>`)], wrongs: [K.rmsFromPeak(Vp), Vp / 2, 0] });
     case 'pp': return numQ(R, { ...T, gen: 'ac-pp', stem: `A sine wave has a peak of ${n2(Vp)} V. What is its peak-to-peak value?`, label: 'V<sub>pp</sub>', x: 2 * Vp, u: 'V', steps: [st('Peak-to-peak is twice the peak:', `V<sub>pp</sub> = 2 × ${n2(Vp)} = <b>${n2(2 * Vp)} V</b>`)], wrongs: [Vp, K.rmsFromPeak(Vp) * 2, Vp / 2] });
     case 'T': { const f = pick(R, [50, 60, 400, 1000, 2000, 20000]); return numQ(R, { ...T, gen: 'ac-T', stem: `What is the period of a ${show(f, 'Hz')} sine wave?`, label: 'T', x: 1 / f, u: 's', steps: [st('Period and frequency are reciprocals:', `T = 1 ÷ f = 1 ÷ ${show(f, 'Hz')} = <b>${show(1 / f, 's')}</b>`)], wrongs: [2 * Math.PI / f, 1 / f * 1000, 0.5 / f] }); }
     case 'f': { const Tp = pick(R, [50e-6, 20e-3, 16.67e-3, 1e-3, 250e-6, 2e-3]); return numQ(R, { ...T, gen: 'ac-f', stem: `A waveform repeats every ${show(Tp, 's')}. What is its frequency?`, label: 'f', x: 1 / Tp, u: 'Hz', steps: [st('f = 1 ÷ T:', `f = 1 ÷ ${show(Tp, 's')} = <b>${show(1 / Tp, 'Hz')}</b>`)], wrongs: [1 / Tp / 1000, 1 / Tp / (2 * Math.PI), 2 / Tp] }); }
@@ -466,14 +466,14 @@ function zQ(R, o = {}) {
         I: ['I', s.I, 'A', [zS, iS], [E / (Rr + X), E / Rr, E / X]],
         ER: ['E<sub>R</sub>', s.ER, 'V', [zS, iS, st('Resistor voltage:', `E<sub>R</sub> = I × R = ${show4(s.I, 'A')} × ${show(Rr, 'Ω')} = <b>${n2(s.ER)} V</b>`)], [s.EX, E * Rr / (Rr + X), E - s.EX]],
         EX: [es, s.EX, 'V', [zS, iS, st(`${L ? 'Inductor' : 'Capacitor'} voltage:`, `${es} = I × ${xs} = ${show4(s.I, 'A')} × ${show(X, 'Ω')} = <b>${n2(s.EX)} V</b>`)], [s.ER, E * X / (Rr + X), E - s.ER]],
-        th: ['θ', Math.abs(s.th), '°', [st('Phase angle from the impedance triangle:', `θ = tan⁻¹(${xs} ÷ R) = tan⁻¹(${n2(X)} ÷ ${n2(Rr)}) = <b>${n2(Math.abs(s.th))}°</b>${L ? ' (E leads I)' : ' (E lags I, so Z = …∠−θ)'}`)], [Math.atan(Rr / X) * 180 / Math.PI, Math.atan(X / Rr), 90 - Math.abs(s.th) * 0.5]],
+        th: ['θ', Math.abs(s.th), '°', [st('Phase angle from the impedance triangle:', `θ = tan⁻¹(${xs} ÷ R) = tan⁻¹(${n2(X / ku)} ÷ ${n2(Rr / ku)}) = <b>${n2(Math.abs(s.th))}°</b>${L ? ' (E leads I)' : ' (E lags I, so Z = …∠−θ)'}`)], [Math.atan(Rr / X) * 180 / Math.PI, Math.atan(X / Rr), 90 - Math.abs(s.th) * 0.5]],
         P: ['P (true power)', s.P, 'W', [zS, iS, st('True power is used only by R:', `P = I²R = ${n4(s.I)}² × ${n2(Rr)} = <b>${show(s.P, 'W')}</b>`)], [E * E / Rr, E * s.I, s.Q]],
         Q: ['Q (reactive power)', s.Q, 'VAR', [zS, iS, st(`Reactive power is the ${L ? 'coil' : 'capacitor'}’s:`, `Q = I²${xs} = ${n4(s.I)}² × ${n2(X)} = <b>${show(s.Q, 'VAR')}</b>`)], [E * E / X, s.P, E * s.I]],
         S: ['S (apparent power)', s.S, 'VA', [zS, iS, st('Apparent power:', `S = E × I = ${E} × ${show4(s.I, 'A')} = <b>${show(s.S, 'VA')}</b> (or I²Z)`)], [s.P + s.Q, E * E / Rr, s.P]],
         PF: ['PF', s.PF * 100, '%', [zS, st('Power factor = cos θ = R ÷ Z (= P ÷ S):', `PF = ${n2(Rr)} ÷ ${n2(s.Z)} = ${(s.PF).toFixed(4)} = <b>${n2(s.PF * 100)}%</b>`)], [X / s.Z * 100, Rr / (Rr + X) * 100, 100]],
       }[what];
       if (Rr >= 1000) { W[3].unshift(st('Tip: work in kΩ and mA together, it keeps the numbers readable.', '')); }
-      return numQ(R, { ...T, gen: `z-${k}-${what}`, fig, stem: `${given} What is ${W[0]}?`, label: W[0], x: W[1], u: W[2], steps: W[3], wrongs: W[4], abs: what === 'th' });
+      return numQ(R, { ...T, gen: `z-${k}-${what}`, fig, stem: `${given} What is ${W[0]}?`, label: W[0], x: W[1], u: W[2], steps: W[3], wrongs: W[4], abs: what === 'th', max: what === 'PF' ? 100 : null });
     }
     case 'serRL2': {
       // two resistors and two inductors in series, like the RL samples
@@ -510,20 +510,20 @@ function zQ(R, o = {}) {
         P: ['P', p.P, 'W', [irS, st('True power is only in the resistor:', `P = E × I<sub>R</sub> = ${E} × ${show4(p.IR, 'A')} = <b>${show(p.P, 'W')}</b>`)], [E * IX, E * p.IT, E * E / X]],
         Q: ['the reactive power', p.Q, 'VAR', [ixS, st('Reactive power is only in the reactive branch:', `Q = E × ${ix} = ${E} × ${show4(IX, 'A')} = <b>${show(p.Q, 'VAR')}</b>`)], [E * p.IR, E * p.IT, E * E / Math.hypot(Rr, X)]],
         S: ['the apparent power', p.S, 'VA', [irS, ixS, itS, st('Apparent power:', `S = E × I<sub>T</sub> = ${E} × ${show4(p.IT, 'A')} = <b>${show(p.S, 'VA')}</b>`)], [p.P + p.Q, E * E / (Rr + X), p.P]],
-        PF: ['the power factor', p.PF * 100, '%', [irS, itS, st('PF = P ÷ S = I<sub>R</sub> ÷ I<sub>T</sub> (= cos θ):', `PF = ${show4(p.IR, 'A')} ÷ ${show4(p.IT, 'A')} = <b>${n2(p.PF * 100)}%</b>`)], [IX / p.IT * 100, Rr / Math.hypot(Rr, X) * 100, 100]],
+        PF: ['the power factor', p.PF * 100, '%', [irS, ixS, itS, st('PF = P ÷ S = I<sub>R</sub> ÷ I<sub>T</sub> (= cos θ):', `PF = ${show4(p.IR, 'A')} ÷ ${show4(p.IT, 'A')} = <b>${n2(p.PF * 100)}%</b>`)], [IX / p.IT * 100, Rr / Math.hypot(Rr, X) * 100, 100]],
       }[what];
-      return numQ(R, { ...T, gen: `z-${k}-${what}`, fig, stem: `${given} What is ${W[0]}?`, label: W[0].replace(/^the /, '').replace('phase angle ', ''), x: W[1], u: W[2], steps: W[3], wrongs: W[4], abs: what === 'th', note: what === 'th' ? 'Parallel trap: the angle uses R ÷ X (currents), not X ÷ R like a series circuit.' : null });
+      return numQ(R, { ...T, gen: `z-${k}-${what}`, fig, stem: `${given} What is ${W[0]}?`, label: W[0].replace(/^the /, '').replace('phase angle ', ''), x: W[1], u: W[2], steps: W[3], wrongs: W[4], abs: what === 'th', max: what === 'PF' ? 100 : null, note: what === 'th' ? 'Parallel trap: the angle uses R ÷ X (currents), not X ÷ R like a series circuit.' : null });
     }
     case 'rlc': {
       const Rr = pick(R, [100, 220, 330, 470, 560]), XL = pick(R, [150, 207, 300, 500, 829]), XC = pick(R, [100, 199, 400, 600, 796].filter(v => v !== XL));
       const s = K.seriesRLC(E, Rr, XL, XC);
       const fig = seriesCkt({ ac: true, src: `${E} V`, parts: [{ k: 'R', name: 'R', val: `${Rr} Ω` }, { k: 'L', name: 'X_L', val: `${XL} Ω` }, { k: 'C', name: 'X_C', val: `${XC} Ω` }] });
       const what = pick(R, ['Z', 'th', 'I', 'nature']);
-      const base0 = [st('Net reactance (X<sub>L</sub> and X<sub>C</sub> cancel each other):', `X = X<sub>L</sub> − X<sub>C</sub> = ${XL} − ${XC} = ${s.X} Ω (${s.nature})`), st('Impedance:', `Z = √(R² + X²) = √(${Rr}² + ${Math.abs(s.X)}²) = ${n2(s.Z)} Ω`)];
+      const base0 = [st('Net reactance (X<sub>L</sub> and X<sub>C</sub> cancel each other):', `X = X<sub>L</sub> − X<sub>C</sub> = ${XL} − ${XC} = ${n2(s.X)} Ω (${s.nature})`), st('Impedance:', `Z = √(R² + X²) = √(${Rr}² + ${Math.abs(s.X)}²) = ${n2(s.Z)} Ω`)];
       if (what === 'nature') return mcQ(R, { topic: 'impedance', gen: 'z-rlc-nature', fig, stem: `A series RLC circuit has R = ${Rr} Ω, X<sub>L</sub> = ${XL} Ω and X<sub>C</sub> = ${XC} Ω. The circuit behaves as…`, options: [XL > XC ? 'inductive: E leads I' : 'capacitive: E lags I', XL > XC ? 'capacitive: E lags I' : 'inductive: E leads I', 'purely resistive (resonant)', 'open circuit'], steps: base0.slice(0, 1), why: 'The bigger reactance wins.' });
       const W = {
         Z: ['Z', s.Z, 'Ω', base0, [Math.hypot(Rr, XL + XC), Rr + XL - XC, Math.hypot(Rr, XL)]],
-        th: ['θ (with its sign: + inductive, − capacitive)', s.th, '°', [...base0, st('Angle:', `θ = tan⁻¹(X ÷ R) = tan⁻¹(${s.X} ÷ ${Rr}) = <b>${n2(s.th)}°</b>`)], [-s.th, Math.atan(Rr / s.X) * 180 / Math.PI, Math.atan((XL + XC) / Rr) * 180 / Math.PI]],
+        th: ['θ (with its sign: + inductive, − capacitive)', s.th, '°', [...base0, st('Angle:', `θ = tan⁻¹(X ÷ R) = tan⁻¹(${n2(s.X)} ÷ ${Rr}) = <b>${n2(s.th)}°</b>`)], [-s.th, Math.atan(Rr / s.X) * 180 / Math.PI, Math.atan((XL + XC) / Rr) * 180 / Math.PI]],
         I: ['I', s.I, 'A', [...base0, st('Current:', `I = E ÷ Z = ${E} ÷ ${n2(s.Z)} = <b>${show(s.I, 'A')}</b>`)], [E / (Rr + XL + XC), E / Rr, E / Math.hypot(Rr, XL + XC)]],
       }[what];
       return numQ(R, { ...T, gen: `z-rlc-${what}`, fig, stem: `A series RLC circuit: E = ${E} V, R = ${Rr} Ω, X<sub>L</sub> = ${XL} Ω, X<sub>C</sub> = ${XC} Ω. What is ${W[0]}?`, label: what === 'th' ? 'θ' : W[0], x: W[1], u: W[2], steps: W[3], wrongs: W[4], allowNeg: what === 'th' });
@@ -580,7 +580,7 @@ function pqQ(R, o = {}) {
       return numQ(R, { ...T, gen: 'pq-sum', stem: `A series RL circuit has two resistors and two inductors. The resistors dissipate ${P1} W and ${P2} W. The inductors take ${Q1} VAR and ${Q2} VAR. The applied voltage is ${E} V. What is the circuit current?`, label: 'I', x: I, u: 'A', steps: [st('Add like powers:', `P = ${P1} + ${P2} = ${P} W; Q = ${Q1} + ${Q2} = ${Q} VAR`), st('Apparent power (power triangle):', `S = √(P² + Q²) = √(${P}² + ${Q}²) = ${n2(S)} VA`), st('S = E × I, so', `I = S ÷ E = ${n2(S)} ÷ ${E} = <b>${show(I, 'A')}</b>`)], wrongs: [E / S, (P + Q) / E, P / E], note: 'Watch the division: I = S ÷ E. Dividing E ÷ S gives a big number that isn’t a current.' });
     }
     case 'measured': {
-      const E = 120, Rr = pick(R, [100, 150, 200, 75]), I = pick(R, [0.5, 0.715, 0.8, 1.2, 0.4]);
+      const E = 120, Rr = pick(R, [100, 150, 200, 75]), I = pick(R, [0.5, 0.715, 0.8, 1.2, 0.4].filter(i => i * Rr <= 0.9 * E)); // I·R < E, else P would exceed S = E·I
       const P = I * I * Rr;
       return numQ(R, { ...T, gen: 'pq-meas', stem: `You measure a series LR circuit on 60 Hz: the voltmeter reads ${E} V and the clamp-on ammeter ${I} A. The resistor is ${Rr} Ω. What is the true power?`, label: 'P', x: P, u: 'W', steps: [st('True power is only what the resistor turns into heat:', `P = I²R = ${I}² × ${Rr} = <b>${n2(P)} W</b>`)], wrongs: [E * I, E * E / Rr, I * Rr], note: 'E × I gives VA (apparent), not watts.' });
     }
@@ -592,7 +592,7 @@ function pqQ(R, o = {}) {
         PF: ['PF', r.PF * 100, '%', [st('Apparent power:', `S = √(${P}² + ${Q}²) = ${n2(r.S)} VA`), st('PF = P ÷ S:', `PF = ${P} ÷ ${n2(r.S)} = <b>${n2(r.PF * 100)}%</b>`)], [Q / r.S * 100, P / (P + Q) * 100, Q / P * 100]],
         th: ['θ', r.th, '°', [st('Angle of the power triangle:', `θ = tan⁻¹(Q ÷ P) = tan⁻¹(${Q} ÷ ${P}) = <b>${n2(r.th)}°</b>`)], [90 - r.th, Math.atan(P / Q), r.th / 2]],
       }[what];
-      return numQ(R, { ...T, gen: `pq-from-${what}`, stem: `A load takes P = ${P} W of true power and Q = ${Q} VAR of reactive power. What is ${what === 'S' ? 'the apparent power S' : what === 'PF' ? 'the power factor' : 'the power-factor angle θ'}?`, label: W[0], x: W[1], u: W[2], steps: W[3], wrongs: W[4] });
+      return numQ(R, { ...T, gen: `pq-from-${what}`, stem: `A load takes P = ${P} W of true power and Q = ${Q} VAR of reactive power. What is ${what === 'S' ? 'the apparent power S' : what === 'PF' ? 'the power factor' : 'the power-factor angle θ'}?`, label: W[0], x: W[1], u: W[2], steps: W[3], wrongs: W[4], max: what === 'PF' ? 100 : null });
     }
     case 'pfS': {
       const S = pick(R, [100, 250, 500, 1000, 1500]), pf = pick(R, [0.6, 0.75, 0.8, 0.85, 0.9]);
@@ -603,7 +603,7 @@ function pqQ(R, o = {}) {
     case 'rlc': {
       const QL = pick(R, [50, 80, 120, 200]), QC = pick(R, [30, 60, 90, 150].filter(v => v !== QL)), P = pick(R, [60, 100, 160]);
       const Qn = QL - QC, S = Math.hypot(P, Qn);
-      return numQ(R, { ...T, gen: 'pq-rlc', stem: `In an RLC circuit, P = ${P} W, the inductor takes ${QL} VAR and the capacitor ${QC} VAR. What is the apparent power?`, label: 'S', x: S, u: 'VA', steps: [st('Inductive and capacitive VARs cancel:', `Q<sub>net</sub> = Q<sub>L</sub> − Q<sub>C</sub> = ${QL} − ${QC} = ${Qn} VAR`), st('Power triangle:', `S = √(${P}² + ${Math.abs(Qn)}²) = <b>${n2(S)} VA</b>`)], wrongs: [Math.hypot(P, QL + QC), P + QL + QC, Math.hypot(P, QL)] });
+      return numQ(R, { ...T, gen: 'pq-rlc', stem: `In an RLC circuit, P = ${P} W, the inductor takes ${QL} VAR and the capacitor ${QC} VAR. What is the apparent power?`, label: 'S', x: S, u: 'VA', steps: [st('Inductive and capacitive VARs cancel:', `Q<sub>net</sub> = Q<sub>L</sub> − Q<sub>C</sub> = ${QL} − ${QC} = ${n2(Qn)} VAR`), st('Power triangle:', `S = √(${P}² + ${Math.abs(Qn)}²) = <b>${n2(S)} VA</b>`)], wrongs: [Math.hypot(P, QL + QC), P + QL + QC, Math.hypot(P, QL)] });
     }
     case 'serRLP': { const q = zQ(R, { ...o, only: pick(R, ['serRL', 'parRC']), what: pick(R, ['P', 'Q', 'S', 'PF']) }); q.topic = 'power'; return q; }
     default: return mcQ(R, { topic: 'power', gen: 'pq-names', ...pick(R, PQ_CONCEPTS) });
@@ -625,8 +625,8 @@ function y3Q(R, o = {}) {
   const k = o.only || pick(R, ['line', 'phase', 'd2y', 'y2d', 'concept']);
   const T = { topic: 'threephase', form: o.form };
   switch (k) {
-    case 'line': { const v = pick(R, [120, 277, 347, 127]); return numQ(R, { ...T, gen: 'y3-line', stem: `A wye (star) supply has ${v} V from each line to neutral. What is the line-to-line voltage?`, label: 'V<sub>line</sub>', x: K.lineFromPhase(v), u: 'V', steps: [st('In a wye, line voltage = √3 × phase voltage:', `V<sub>L</sub> = 1.732 × ${v} = <b>${n2(K.lineFromPhase(v))} V</b>`), st('So 120 V phase gives the familiar 208 V.', '')], wrongs: [2 * v, v / 1.732, 3 * v] }); }
-    case 'phase': { const v = pick(R, [208, 480, 600]); return numQ(R, { ...T, gen: 'y3-phase', stem: `A 4-wire wye system is ${v} V line to line. What is the voltage from any line to neutral?`, label: 'V<sub>phase</sub>', x: K.phaseFromLine(v), u: 'V', steps: [st('Divide by √3:', `V<sub>ph</sub> = ${v} ÷ 1.732 = <b>${n2(K.phaseFromLine(v))} V</b>`)], wrongs: [v / 2, v * 1.732, v / 3] }); }
+    case 'line': { const v = pick(R, [120, 277, 347, 127]); return numQ(R, { ...T, gen: 'y3-line', stem: `A wye (star) supply has ${v} V from each line to neutral. What is the line-to-line voltage?`, label: 'V<sub>line</sub>', x: K.lineFromPhase(v), u: 'V', steps: [st('In a wye, line voltage = √3 (1.732) × phase voltage:', `V<sub>L</sub> = √3 × ${v} = <b>${n2(K.lineFromPhase(v))} V</b>`), st('So 120 V phase gives the familiar 208 V.', '')], wrongs: [2 * v, v / 1.732, 3 * v] }); }
+    case 'phase': { const v = pick(R, [208, 480, 600]); return numQ(R, { ...T, gen: 'y3-phase', stem: `A 4-wire wye system is ${v} V line to line. What is the voltage from any line to neutral?`, label: 'V<sub>phase</sub>', x: K.phaseFromLine(v), u: 'V', steps: [st('Divide by √3 (1.732):', `V<sub>ph</sub> = ${v} ÷ √3 = <b>${n2(K.phaseFromLine(v))} V</b>`)], wrongs: [v / 2, v * 1.732, v / 3] }); }
     case 'd2y': {
       const [a, b, c] = [pick(R, [30, 60, 90, 100, 120]), pick(R, [30, 60, 90, 100, 150]), pick(R, [20, 60, 80, 100, 120])];
       const y = K.deltaToWye(a, b, c);

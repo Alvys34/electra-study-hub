@@ -31,7 +31,9 @@ export function planeBody(o) {
   // axes
   g += `<path class="fn-axis" d="M${X(-range) - 8},${c} H${X(range) + 10} M${c},${Y(-range) + 8} V${Y(range) - 10}"/>`;
   g += `<path class="fn-axhead" d="M${X(range) + 10},${c} l-9,-5 v10 Z M${c},${Y(range) - 10} l-5,9 h10 Z"/>`;
-  g += `<text class="fn-axl" x="${X(range) + 4}" y="${c - 10}" text-anchor="end">Real</text>`;
+  // 'Real' sits above the axis end, unless the point's b label would land there (point far right, above the axis)
+  const realLow = a != null && b != null && a > 0.55 * range && b > 0;
+  g += `<text class="fn-axl" x="${X(range) + 4}" y="${realLow ? c + 40 : c - 10}" text-anchor="end">Real</text>`;
   g += `<text class="fn-axl" x="${c + 10}" y="${Y(range) - 2}" text-anchor="start">Imaginary (j)</text>`;
   if (o.quads) {
     const q = (x, y, s) => `<text class="fn-quad" x="${x}" y="${y}" text-anchor="middle">${s}</text>`;
@@ -70,16 +72,34 @@ export function planeBody(o) {
   t += `<circle class="fn-pt" cx="${px}" cy="${py}" r="7"/>`;
   if (o.labels !== false) {
     const lab = (x, y, s, cl, an = 'middle') => `<text class="${cl}" x="${f1(x)}" y="${f1(y)}" text-anchor="${an}">${s}</text>`;
+    const thin = Math.abs(py - c) < 60 && a !== 0 && b !== 0;   // a flat triangle: no room for labels inside it
     if (a !== 0 && b !== 0 && o.tri !== false) {
       t += lab((c + px) / 2, c + (b > 0 ? 20 : -10), `a = ${n2(a)}`, 'fn-lre');
-      t += lab(px + (a > 0 ? 8 : -8), (c + py) / 2 + 5, `b = ${n2(b)}`, 'fn-lim', a > 0 ? 'start' : 'end');
+      const edge = Math.abs(a) > 0.6 * range;
+      if (thin || edge) {
+        // beside the point, above it (b > 0) or below it (b < 0); toward the middle when the point is near the edge
+        const toward = a > 0 ? 'end' : 'start', away = a > 0 ? 'start' : 'end';
+        t += lab(edge ? px : px + (a > 0 ? 12 : -12), edge ? py + (b > 0 ? -16 : 30) : py + 6, `b = ${n2(b)}`, 'fn-lim', edge ? toward : away);
+      } else {
+        t += lab(px + (a > 0 ? 8 : -8), (c + py) / 2 + 5, `b = ${n2(b)}`, 'fn-lim', a > 0 ? 'start' : 'end');
+      }
     }
     if (M > 0) {
-      const mx = (c + px) / 2, my = (c + py) / 2, nx = -(py - c), ny = (px - c), nl = Math.hypot(nx, ny) || 1;
-      // put M on the side of the arrow away from the triangle's right-angle corner (px, c)
-      const side = (nx * (px - mx) + ny * (c - my)) > 0 ? -1 : 1;
-      const ox = side * (nx / nl) * 12, oy = side * (ny / nl) * 12;
-      t += lab(mx + ox, my + oy + 5, `M = ${n2(M)}`, 'fn-lm', Math.abs(ox) < 3 ? 'middle' : ox < 0 ? 'end' : 'start');
+      if (thin) {
+        // a flat triangle has no room for M beside the arrow: right half, stack it clear above (or below) the point;
+        // left half, put it across the axis under (or over) the a label, away from the big θ arc
+        if (a > 0) t += lab(c + 8, b > 0 ? Math.min(py, c) - 44 : Math.max(py, c) + 54, `M = ${n2(M)}`, 'fn-lm', 'start');
+        else t += lab((c + px) / 2, b > 0 ? c + 44 : c - 32, `M = ${n2(M)}`, 'fn-lm');
+      } else {
+        // left half: slide M out toward the point, clear of the big θ arc round the origin
+        const f = a < 0 ? 0.64 : 0.5, mx = c + (px - c) * f, my = c + (py - c) * f, nx = -(py - c), ny = (px - c), nl = Math.hypot(nx, ny) || 1;
+        // put M on the side of the arrow away from the triangle's right-angle corner (px, c);
+        // on the imaginary axis, put it on the left, away from the θ label
+        let side = (nx * (px - mx) + ny * (c - my)) > 0 ? -1 : 1;
+        if (a === 0) side = (nx / nl) * side > 0 ? -side : side;
+        const ox = side * (nx / nl) * 12, oy = side * (ny / nl) * 12;
+        t += lab(mx + ox, my + oy + 5, `M = ${n2(M)}`, 'fn-lm', Math.abs(ox) < 3 ? 'middle' : ox < 0 ? 'end' : 'start');
+      }
     }
   }
   return { body: g + t, S };
@@ -128,7 +148,7 @@ export function specialTrisFig() {
   let b = tri(14, 120, 84, 63, '4', '3', '5', '36.87°', '3-4-5');
   b += tri(150, 120, 76, 76, '1', '1', '1.41', '45°', '1-1-√2');
   b += tri(280, 120, 84, 48, '0.87', '0.5', '1', '30°', '30°-60°');
-  return svg(400, 180, b, 'Special triangles: 3-4-5, 45 degree, 30-60 degree');
+  return svg(400, 180, b, 'Special triangles: 3-4-5, 45 degree, 30-60 degree').replace('<svg', '<svg data-fn="tris"');
 }
 
 /* =================================================================== circuit symbols */
@@ -168,15 +188,20 @@ function part(p, x1, y1, x2, y2, side) {
  * o: { ac, src: label value, parts: [{ k: 'R'|'L'|'C', name, val }] }
  */
 export function seriesCkt(o) {
-  const ps = o.parts, nTop = ps.length - 1, seg = 120;
+  // up to three parts: along the top and down the right side; four or more: one also goes along the bottom,
+  // so the loop stays compact and its labels stay readable on a phone
+  const ps = o.parts, bottom = ps.length >= 4, nTop = ps.length - (bottom ? 2 : 1), seg = 120;
   const xr = 70 + nTop * seg + 40, yT = 50, yB = 210;
   let b = o.ac ? acsrc(70, yT, yB, { name: 'E_T', val: o.src }) : battery(70, yT, yB, { name: 'E', val: o.src });
   let x = 70;
   ps.slice(0, nTop).forEach(p => { b += part(p, x, yT, x + seg, yT); x += seg; });
   b += wire([[x, yT], [xr, yT]]);
   b += part(ps[nTop], xr, yT, xr, yB, 'b');
-  b += wire([[70, yB], [xr, yB]]);
-  return svg(xr + 90, 240, b, `Series circuit: ${ps.map(p => p.name.replace(/_/g, '')).join(', ')}`);
+  if (bottom) {
+    const bx = Math.max(70, xr - 40 - seg);
+    b += wire([[xr, yB], [bx + seg, yB]]) + part(ps[nTop + 1], bx, yB, bx + seg, yB) + wire([[70, yB], [bx, yB]]);
+  } else b += wire([[70, yB], [xr, yB]]);
+  return svg(xr + 90, bottom ? 250 : 240, b, `Series circuit: ${ps.map(p => p.name.replace(/_/g, '')).join(', ')}`);
 }
 
 /** Parallel: source on the left, one vertical branch per part. */
@@ -236,7 +261,7 @@ export function expCurve(o = {}) {
   b += `<path class="fn-curve" d="${d}"/>`;
   b += `<text class="fn-cap" x="${x0 + w}" y="${rise ? y0 - h + 34 : y0 - 24}" text-anchor="end">${sub(o.label || (rise ? 'V_C charging, or I_L building' : 'V_C discharging, or I_L decaying'))}</text>`;
   b += `<text class="fn-cap" x="${x0 + w + 4}" y="${y0 + 36}" text-anchor="end">time →</text>`;
-  return svg(W, H + 10, b, rise ? 'Exponential rise: 63.2 percent after one time constant, about 100 percent after five' : 'Exponential fall: 36.8 percent left after one time constant, about 0 after five');
+  return svg(W, H + 10, b, rise ? 'Exponential rise: 63.2 percent after one time constant, about 100 percent after five' : 'Exponential fall: 36.8 percent left after one time constant, about 0 after five').replace('<svg', '<svg data-fn="curve"');
 }
 
 /** One sine wave with peak, peak-to-peak, rms and the period marked. */

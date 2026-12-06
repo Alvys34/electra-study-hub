@@ -457,3 +457,6 @@ label.chk { display: inline-flex; gap: 6px; align-items: center; font-size: 14.5
 
 .sch .ghost { opacity: .22; }
 .sch .ghost .w, .sch .ghost .rz { stroke-dasharray: 5 5; }
+
+/* one clear keyboard-focus ring for every control (inputs show theirs on the box) */
+.lw :focus-visible:not(input):not(textarea) { outline: 3px solid var(--acc); outline-offset: 2px; }

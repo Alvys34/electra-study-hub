@@ -241,11 +241,14 @@ export class LabTestPage {
     const parts = p.parts.map((pt, i) => {
       const v = this.answers[i];
       if (pt.choices) return v == null ? { ok: false, hint: 'Pick one.' } : checkPart(pt, v);
-      return checkPart(pt, parseNum(v));
+      const c = checkPart(pt, parseNum(v));
+      if (!c.ok && /^\s*[-+]?\d{1,3},\d{3}\s*$/.test(v ?? '')) c.hint = 'Use a dot for decimals: 1.234, or 1234 with no comma.';
+      return c;
     });
-    const first = !this.result;
+    const d = ltStore.get().drill;
+    const first = !this.result && !(d && d.seed === p.seed && d.counted);   // a reload must not count the same problem twice
     this.result = { parts };
-    if (first && !this.peek) ltStore.recordDrill(p.topic, parts.every(x => x.ok));
+    if (first && !this.peek) { ltStore.setDrill({ ...d, counted: true }, true); ltStore.recordDrill(p.topic, parts.every(x => x.ok)); }
     else this.render();
   }
 
@@ -405,7 +408,7 @@ export class LabTestPage {
     }
     const sumLine = (cfg, word, unit) => {
       const parts = cfg.parts.map(k => num('meas', k)), tot = num('meas', cfg.total);
-      const lab = k => stripTags(T.rows.find(x => x.key === k)?.label || k).split(' ')[0];
+      const lab = k => ({ Ia: 'I<sub>left</sub>', Ib: 'I<sub>right</sub>' })[k] || `${k[0]}${k.length > 1 ? sub(k.slice(1)) : ''}`;   // V1 -> V₁, IT -> I_T
       if (parts.some(x => x == null) || tot == null) return `<b>${word}:</b> <span class="muted">type the measured ${cfg.parts.map(lab).join(', ')} and ${lab(cfg.total)} to check.</span>`;
       const s = parts.reduce((a, b) => a + b, 0), d = pctDiff(s, tot);
       return `<b>${word}:</b> <span class="eq">${parts.map(x => show(x, 4)).join(' + ')} = ${show(s, 4)} ${unit}</span> vs ${lab(cfg.total)} = ${show(tot, 4)} ${unit} → <b class="${d <= 3 ? 'lt-okc' : 'lt-noc'}">${show(d, 2)}% apart</b>${d <= 3 ? ' ✓' : '. Over 3%: look for a misread or a missing branch.'}`;
@@ -559,7 +562,7 @@ export class LabTestPage {
       if (b.dataset.opt != null) { this.answers[+b.dataset.part] = +b.dataset.opt; this.render(); return; }
       if (act === 'check') return this.checkDrill();
       if (act === 'next') return this.nextDrill();
-      if (act === 'peek') { this.peek = true; this.render(); return; }
+      if (act === 'peek') { this.peek = true; const d = ltStore.get().drill; if (d) ltStore.setDrill({ ...d, counted: true }, true); this.render(); return; }
       // task
       if (b.dataset.level) { ltStore.setLevel(+b.dataset.level); if (this.tplPick && !templatesFor(+b.dataset.level).includes(this.tplPick)) this.tplPick = null; this.render(); return; }
       if (b.dataset.tpl != null) { this.tplPick = b.dataset.tpl || null; this.render(); return; }
@@ -619,4 +622,4 @@ export class LabTestPage {
 }
 
 function stripTags(s) { return String(s).replace(/<[^>]+>/g, ''); }
-void uid; void sub; void isRounded;
+void uid; void isRounded;
