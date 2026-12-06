@@ -37,6 +37,7 @@ export class Home {
     } catch { /* storage unavailable or corrupt */ }
 
     this.root.innerHTML = `<div class="home">
+      ${examWeek()}
       <section class="hero">
         <div class="hero-txt">
           <h1>Circuit Analysis</h1>
@@ -89,8 +90,6 @@ export class Home {
           <small>${missed ? `${missed} waiting` : 'All caught up'}</small>
         </a>
       </section>
-
-      ${examWeek()}
 
       <a class="bench-cta labs-cta" href="#/labs">
         <div class="bench-cta-icon">🧪</div>
