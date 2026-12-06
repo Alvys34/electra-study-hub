@@ -197,3 +197,36 @@ export const flow = (pts, t = '') => `<path class="flow ${t}" d="${pts.map((p, i
 export function svg(w, h, body, label) {
   return `<svg class="sch" viewBox="0 0 ${w} ${h}" role="img" aria-label="${label}" preserveAspectRatio="xMidYMid meet">${body}</svg>`;
 }
+
+/* ------------------------------------------------- colour-coded resistor (Labs 1-5) */
+
+/** Band colours. Keys are the lab sheet's own abbreviations. */
+export const BANDS = {
+  blk: { name: 'black', hex: '#1b1b1b' }, brn: { name: 'brown', hex: '#7a4524' }, red: { name: 'red', hex: '#d12b2b' },
+  org: { name: 'orange', hex: '#f27a12' }, ylw: { name: 'yellow', hex: '#f5c518' }, grn: { name: 'green', hex: '#2e8b3e' },
+  blu: { name: 'blue', hex: '#1f5fd1' }, vlt: { name: 'violet', hex: '#7d3fc2' }, gry: { name: 'grey', hex: '#8b9099' },
+  wht: { name: 'white', hex: '#f7f7f7' }, gld: { name: 'gold', hex: '#c8a23a' }, slv: { name: 'silver', hex: '#b9c0ca' },
+};
+
+/** A real-looking resistor body with colour bands, drawn horizontally. cols: band keys, last one = tolerance. */
+export function bandres(x, y, w, cols, o = {}) {
+  const h = o.h || 36, lead = o.lead ?? 34;
+  let g = `<path class="w" d="M${x - lead},${y} L${x},${y} M${x + w},${y} L${x + w + lead},${y}"/>`;
+  g += `<rect class="rbody" x="${x}" y="${y - h / 2}" width="${w}" height="${h}" rx="${h / 2.6}"/>`;
+  const n = cols.length, bw = Math.max(7, w / 14);
+  const xs = cols.map((_, i) => (i < n - 1 ? x + w * 0.2 + i * (bw * 1.9) : x + w * 0.8 - bw / 2));
+  cols.forEach((c, i) => {
+    const b = BANDS[c];
+    if (!b) return;
+    g += `<rect class="band${c === 'wht' ? ' light' : ''}" x="${xs[i]}" y="${y - h / 2}" width="${bw}" height="${h}" fill="${b.hex}"/>`;
+  });
+  if (o.labels) {   // labels spread evenly under the body, each tied to its band by a leader line
+    const pad = n > 4 ? 26 : -10, L0 = x - lead - pad, L1 = x + w + lead + pad, step = n > 1 ? (L1 - L0) / (n - 1) : 0, ly = y + h / 2 + 34;
+    cols.forEach((_, i) => {
+      if (!o.labels[i]) return;
+      const lx = n > 1 ? L0 + step * i : x + w / 2, bx = xs[i] + bw / 2;
+      g += `<path class="leader" d="M${bx},${y + h / 2 + 2} L${bx},${y + h / 2 + 10} L${lx},${ly - 14}"/>` + text(lx, ly, o.labels[i], 'lv bl');
+    });
+  }
+  return `<g class="el">${g}</g>`;
+}

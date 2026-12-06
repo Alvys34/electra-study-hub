@@ -1,6 +1,6 @@
-// figures.js - every circuit drawing used by Labs 6-9, redrawn as clean SVG from the lab sheets' figures.
+// figures.js - every circuit drawing used by Labs 1-9, redrawn as clean SVG from the lab sheets' figures.
 // Topology, labels and values follow the handouts. Tags (ga, gb, gc) mark the parts a figure can highlight.
-import { svg, wire, dot, node, text, res, rres, cap, battery, acsrc, sw, led, ground, meter, arrow, flow, probe } from './svg.js';
+import { svg, wire, dot, node, text, res, rres, cap, battery, acsrc, sw, led, ground, meter, arrow, flow, probe, bandres } from './svg.js';
 
 const k = v => `${v} kΩ`;
 
@@ -194,4 +194,166 @@ export function l9Circuit() {
   b += `<path class="probe ch1" d="M70,80 L70,30 L310,30 L310,38 L340,38"/><path class="probe ch2" d="M270,80 L270,62 L340,62"/>`;
   b += text(430, 52, '∿', 'mtr-l', 'middle');
   return svg(500, 290, b, 'Figure 2: series RC circuit with the oscilloscope');
+}
+
+/* ------------------------------------------------------------------ Lab 1 */
+
+// The colour code, read band by band. Default: the sheet's own example, orange-blue-red-gold = 3.6 kΩ ±5%.
+export function l1Bands(cols = ['org', 'blu', 'red', 'gld'], labels = ['1st digit', '2nd digit', 'multiplier', 'tolerance']) {
+  const b = bandres(90, 50, 260, cols, { labels });
+  return svg(440, 120, b, 'Resistor colour bands read from left to right');
+}
+
+// Potentiometer: front view (dial facing you, legs 1-2-3) and its symbol. frac = wiper position 0 (fully CCW) .. 1 (fully CW).
+export function l1Pot(frac = 0.5) {
+  const f = Math.max(0, Math.min(1, frac));
+  let b = '';
+  // front view
+  const cx = 150, cy = 80, ang = (-135 + 270 * f) * Math.PI / 180;
+  b += `<circle class="pot-body" cx="${cx}" cy="${cy}" r="58"/><circle class="pot-knob" cx="${cx}" cy="${cy}" r="30"/>`;
+  b += `<path class="pot-ptr" d="M${cx},${cy} L${(cx + 26 * Math.sin(ang)).toFixed(1)},${(cy - 26 * Math.cos(ang)).toFixed(1)}"/>`;
+  const a0 = cx - 44 * Math.SQRT1_2, a1 = cx + 44 * Math.SQRT1_2, ay = cy + 44 * Math.SQRT1_2;
+  b += `<path class="pot-arc" d="M${a0.toFixed(1)},${ay.toFixed(1)} A44,44 0 1 1 ${a1.toFixed(1)},${ay.toFixed(1)}"/>`;
+  b += text(cx - 66, cy - 40, 'CCW', 'cap', 'end') + text(cx + 66, cy - 40, 'CW', 'cap', 'start');
+  [cx - 40, cx, cx + 40].forEach((x, i) => { b += `<path class="w" d="M${x},${cy + 58} L${x},${cy + 100}"/>` + text(x, cy + 120, String(i + 1), 'lb'); });
+  // symbol
+  const x1 = 30, x2 = 270, y = 290, L = 160, s0 = x1 + (x2 - x1 - L) / 2;
+  let z = `M${x1},${y} L${s0},${y}`;
+  for (let i = 0; i < 12; i++) z += ` L${s0 + (L / 12) * (i + 0.5)},${y + (i % 2 ? 8 : -8)}`;
+  z += ` L${s0 + L},${y} L${x2},${y}`;
+  b += `<path class="rz" d="${z}"/>`;
+  const wx = s0 + L * f;
+  b += `<path class="w pot-span ga" d="M${s0},${y - 30} L${wx},${y - 30}"/><path class="w pot-span gb" d="M${wx},${y - 30} L${s0 + L},${y - 30}"/>`;
+  b += `<path class="tick" d="M${s0},${y - 36} L${s0},${y - 24} M${wx},${y - 36} L${wx},${y - 24} M${s0 + L},${y - 36} L${s0 + L},${y - 24}"/>`;
+  if (f > 0.15) b += text((s0 + wx) / 2, y - 42, 'R_{1-2}', 'il pot-l ga');
+  if (f < 0.85) b += text((wx + s0 + L) / 2, y - 42, 'R_{2-3}', 'il pot-l gb');
+  b += `<path class="w" d="M${wx},${y + 56} L${wx},${y + 14}"/><path class="ia" d="M${wx - 7},${y + 22} L${wx},${y + 10} L${wx + 7},${y + 22} Z"/>`;
+  b += node(x1, y, '1', 0, 30, 'middle') + node(x2, y, '3', 0, 30, 'middle') + node(wx, y + 56, '2', 14, 6, 'start');
+  b += text(150, y + 92, 'the wiper (2) slides along the track', 'cap');
+  return svg(300, 400, b, 'Potentiometer front view and symbol with terminals 1, 2 and 3');
+}
+
+/* ------------------------------------------------------------------ Lab 2 */
+
+// Breadboard: what is connected inside. Rails run along the board; each 5-hole strip is one node.
+export function breadboard() {
+  const x0 = 30, dx = 22, cols = 13, hole = (x, y, c = '') => `<rect class="bbh ${c}" x="${x - 4}" y="${y - 4}" width="8" height="8" rx="2"/>`;
+  let b = `<rect class="bb" x="10" y="6" width="${cols * dx + 20}" height="356" rx="10"/>`;
+  const rails = [[22, 'rp', '+'], [42, 'rn', '−'], [326, 'rp', '+'], [346, 'rn', '−']];
+  rails.forEach(([y, c, s]) => {
+    b += `<path class="rail ${c}" d="M${x0 - 8},${y} L${x0 + (cols - 1) * dx + 8},${y}"/>`;
+    for (let i = 0; i < cols; i++) b += hole(x0 + i * dx, y);
+    b += text(x0 + cols * dx - 4, y + 5, s, 'pm', 'start');
+  });
+  const rowsTop = [80, 100, 120, 140, 160], rowsBot = [208, 228, 248, 268, 288];
+  for (let i = 0; i < cols; i++) [...rowsTop, ...rowsBot].forEach(y => { b += hole(x0 + i * dx, y); });
+  ['a', 'b', 'c', 'd', 'e'].forEach((r, j) => { b += text(16, rowsTop[j] + 5, r, 'pm'); });
+  ['f', 'g', 'h', 'i', 'j'].forEach((r, j) => { b += text(16, rowsBot[j] + 5, r, 'pm'); });
+  // two highlighted strips, and a resistor bridging them
+  const sx = c => x0 + c * dx;
+  b += `<rect class="strip ga" x="${sx(3) - 8}" y="72" width="16" height="96" rx="6"/><rect class="strip gb" x="${sx(8) - 8}" y="72" width="16" height="96" rx="6"/>`;
+  b += `<rect class="strip gc" x="${sx(3) - 8}" y="200" width="16" height="96" rx="6"/>`;
+  b += `<path class="w" d="M${sx(3)},100 L${sx(3)},92 L${sx(8)},92 L${sx(8)},100"/>` + res(sx(3), 92, sx(8), 92, { name: '', val: '' });
+  b += text(cols * dx + 46, 98, 'Each column of 5 holes', 'cap', 'start') + text(cols * dx + 46, 118, 'is one node (a–e, f–j)', 'cap', 'start');
+  b += text(cols * dx + 46, 190, 'The centre gap splits', 'cap', 'start') + text(cols * dx + 46, 210, 'top from bottom', 'cap', 'start');
+  b += text(cols * dx + 46, 30, 'Rails: the whole row', 'cap', 'start') + text(cols * dx + 46, 50, 'is connected', 'cap', 'start');
+  return svg(560, 370, b, 'Breadboard: rails and five-hole strips');
+}
+
+// Lab 2 Figure 3: A-R1-B-R2-C-R3-D across the supply. o.ref = node used as ground, o.v = { A: '…' } labels.
+export function l2Series(o = {}) {
+  const P = { A: [60, 50], B: [330, 50], C: [330, 260], D: [60, 260] };
+  let b = battery(60, 50, 260, { val: '12 V' });
+  b += res(60, 50, 330, 50, { name: 'R_1', val: '220 Ω', t: 'ga' });
+  b += res(330, 50, 330, 260, { name: 'R_2', val: '470 Ω', t: 'gb' });
+  b += res(60, 260, 330, 260, { name: 'R_3', val: k(1), side: 'b', t: 'gc' });
+  b += node(60, 50, 'A', -12, -10) + node(330, 50, 'B', 12, -10, 'start') + node(330, 260, 'C', 12, 26, 'start') + node(60, 260, 'D', -12, 26);
+  if (o.ref) {
+    const [x, y] = P[o.ref];
+    if (o.ref === 'D') b += ground(x, y);
+    else if (o.ref === 'A') b += wire([[x, y], [x - 40, y]]) + ground(x - 40, y);
+    else b += wire([[x, y], [x + 46, y]]) + ground(x + 46, y);
+  }
+  if (o.v) {
+    const at = { A: [40, 12, 'start'], B: [350, 12, 'end'], C: [350, 318, 'end'], D: [40, 318, 'start'] };
+    for (const [n, s] of Object.entries(o.v)) b += text(at[n][0], at[n][1], `V_${n} = ${s}`, n === o.ref ? 'il gnd' : 'il', at[n][2]);
+  }
+  return svg(420, 330, b, 'Figure 3: three resistors in series with points A, B, C and D');
+}
+
+/* ------------------------------------------------------------------ Lab 3 */
+
+// Lab 3 Figure 1: one resistor on the variable supply. stage 0 = circuit, 1 = voltmeter across R, 2 = ammeter in series.
+export function l3Circuit(stage = 0) {
+  let b = battery(60, 60, 230, { val: '0–12 V' });
+  b += res(320, 60, 320, 230, { name: 'R', val: 'under test' }) + wire([[60, 230], [320, 230]]);
+  if (stage === 2) {
+    b += wire([[60, 60], [140, 60]]) + wire([[220, 60], [320, 60]]);
+    b += meter(180, 140, 'A') + probe([[140, 60], [166, 60], [166, 162]], '+') + probe([[220, 60], [194, 60], [194, 162]], '-');
+    b += text(180, 46, 'link removed', 'cap');
+  } else {
+    b += wire([[60, 60], [320, 60]]);
+  }
+  if (stage === 1) {
+    b += meter(470, 110, 'V') + probe([[456, 132], [456, 150], [420, 150], [420, 84], [320, 84]], '+') + probe([[484, 132], [484, 206], [320, 206]], '-');
+    b += dot(320, 84) + dot(320, 206);
+  }
+  return svg(stage === 1 ? 530 : 380, 260, b, ['Figure 1: one resistor on the DC supply', 'Voltmeter across the resistor', 'Ammeter in series with the resistor'][stage]);
+}
+
+/* ------------------------------------------------------------------ Lab 4 */
+
+// Lab 4 Figure 2: R1 220 Ω, R2 470 Ω, R3 820 Ω in series on 12 V. stage 0 = circuit, 1 = voltmeter across R1, 2 = ammeter in series.
+export function l4Series(stage = 0, o = {}) {
+  let b = battery(50, 50, 250, { val: '12 V' });
+  b += wire([[50, 50], [110, 50]], 'ga') + res(110, 50, 250, 50, { name: 'R_1', val: '220 Ω', t: 'ga' });
+  if (stage === 2) {
+    b += wire([[250, 50], [270, 50]], 'ga') + wire([[350, 50], [400, 50]], 'ga');
+    b += meter(310, 130, 'A') + probe([[270, 50], [296, 50], [296, 152]], '+') + probe([[350, 50], [324, 50], [324, 152]], '-');
+    b += text(310, 36, 'circuit opened', 'cap');
+  } else b += wire([[250, 50], [400, 50]], 'ga');
+  b += res(400, 50, 400, 250, { name: 'R_2', val: '470 Ω', t: 'ga' });
+  b += res(50, 250, 400, 250, { name: 'R_3', val: '820 Ω', side: 'b', t: 'ga' });
+  if (stage === 1) {
+    b += meter(180, 150, 'V') + probe([[166, 172], [166, 186], [124, 186], [124, 50]], '+') + probe([[194, 172], [194, 186], [236, 186], [236, 50]], '-');
+    b += dot(124, 50) + dot(236, 50);
+  }
+  if (o.arrows && stage !== 2) b += arrow(80, 50, 'r', 'I') + arrow(400, 112, 'd', 'I') + arrow(140, 250, 'l', 'I');
+  if (o.flow && stage !== 2) b += flow([[50, 50], [400, 50], [400, 250], [50, 250], [50, 50]]);
+  return svg(470, 300, b, ['Figure 2: three resistors in series', 'Voltmeter across R1', 'Ammeter in series'][stage]);
+}
+
+/* ------------------------------------------------------------------ Lab 5 */
+
+const L5 = [['R_1', k(3.3)], ['R_2', k(4.7)], ['R_3', k(6.8)], ['R_4', k(10)]];
+// Lab 5 Figure 3: resistors added one at a time in parallel. stage = number added − 1. o.amm puts the ammeter in the supply line.
+export function l5Parallel(stage = 3, o = {}) {
+  const n = stage + 1, all = [190, 290, 390, 490], xs = all.slice(0, n), last = xs[n - 1];
+  let b = battery(50, 60, 260, { val: '12 V' });
+  if (o.amm) {
+    b += wire([[50, 60], [80, 60]]) + wire([[150, 60], [last, 60]]);
+    b += meter(115, 140, 'A') + probe([[80, 60], [101, 60], [101, 162]], '+') + probe([[150, 60], [129, 60], [129, 162]], '-');
+  } else b += wire([[50, 60], [last, 60]]);
+  b += wire([[50, 260], [last, 260]]);
+  xs.forEach((x, i) => {
+    b += res(x, 60, x, 260, { name: L5[i][0], val: L5[i][1], t: i % 2 ? 'gb' : 'ga' });
+    if (i < n - 1) b += dot(x, 60) + dot(x, 260);
+    if (o.arrows) b += arrow(x, 96, 'd', `I_${i + 1}`);
+  });
+  all.slice(n).forEach((x, j) => {   // branches still to be added, drawn faintly so the figure keeps its size
+    const i = n + j;
+    b += `<g class="ghost">${wire([[x - 100, 60], [x, 60]]) + wire([[x - 100, 260], [x, 260]]) + res(x, 60, x, 260, { name: L5[i][0], val: L5[i][1] })}</g>`;
+  });
+  if (o.arrows && !o.amm) b += arrow(130, 60, 'r', 'I_T');
+  if (o.flow) xs.forEach((x, i) => { b += flow([[50, 60], [x, 60], [x, 260], [50, 260]], i ? 'thin' : ''); });
+  return svg(580, 300, b, `Figure 3: ${n} resistor${n > 1 ? 's' : ''} in parallel on the supply`);
+}
+
+// Lab 5 Figure 2: KCL at a junction J1, I1 in, I2 and I3 out.
+export function l5Junction() {
+  let b = wire([[40, 80], [200, 80], [360, 80]]) + wire([[200, 80], [200, 200]]) + dot(200, 80);
+  b += text(214, 70, 'J_1', 'nl', 'start');
+  b += arrow(110, 80, 'r', 'I_1') + arrow(290, 80, 'r', 'I_2') + arrow(200, 150, 'd', 'I_3');
+  b += text(200, 236, 'in = out:  I₁ = I₂ + I₃', 'cap');
+  return svg(400, 250, b, 'Figure 2: currents at junction J1');
 }

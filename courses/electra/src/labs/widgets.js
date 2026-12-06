@@ -1,7 +1,8 @@
 // widgets.js - the small interactive explainers. Each one is labelled as an illustration from ideal
 // theory; none of them writes into the student's notebook.
-import { l8Circuit } from './figures.js';
-import { fmt } from './labkit.js';
+import { l8Circuit, l1Bands, l2Series } from './figures.js';
+import { fmt, calcHTML } from './labkit.js';
+import { BANDS } from './svg.js';
 
 const ILL = (t) => `<p class="ill">${t}</p>`;
 
@@ -246,4 +247,211 @@ export function scope(root, env, part) {
   draw();
   void env;
   return {};
+}
+
+/* ------------------------------------------------- Labs 1-5: shared helpers */
+
+/** Ohms in engineering units: 3600 -> "3.6 kΩ". */
+export const ohms = r => {
+  if (r == null || !Number.isFinite(r)) return '—';
+  const [d, u] = r >= 1e6 ? [1e6, 'MΩ'] : r >= 1e3 ? [1e3, 'kΩ'] : [1, 'Ω'];
+  return `${Number((r / d).toPrecision(4))} ${u}`;
+};
+
+const DIGIT = ['blk', 'brn', 'red', 'org', 'ylw', 'grn', 'blu', 'vlt', 'gry', 'wht'];
+const MULT = { blk: 1, brn: 10, red: 100, org: 1e3, ylw: 1e4, grn: 1e5, blu: 1e6, vlt: 1e7, gld: 0.1, slv: 0.01 };
+const TOL = { brn: 1, red: 2, grn: 0.5, blu: 0.25, vlt: 0.1, gry: 0.05, gld: 5, slv: 10 };
+const MULT_TXT = { blk: '× 1', brn: '× 10', red: '× 100', org: '× 1 k', ylw: '× 10 k', grn: '× 100 k', blu: '× 1 M', vlt: '× 10 M', gld: '× 0.1', slv: '× 0.01' };
+
+/** The resistors in the kit (Lab 0 list): all ¼ W, gold ±5%. */
+export const KIT = [100, 220, 470, 820, 1e3, 2.2e3, 2.7e3, 3.3e3, 4.7e3, 5.6e3, 6.8e3, 10e3, 33e3, 47e3, 68e3, 100e3, 150e3, 220e3, 330e3];
+
+/** Four-band code of a value: 4700 -> ['ylw', 'vlt', 'red', 'gld']. */
+export function codeOf(r, tol = 'gld') {
+  const e = Math.floor(Math.log10(r)) - 1;
+  const two = Math.round(r / 10 ** e);
+  return [DIGIT[Math.floor(two / 10)], DIGIT[two % 10], DIGIT[e] ?? (e === -1 ? 'gld' : 'slv'), tol];
+}
+
+/** Value of a code: cols = digits…, multiplier, tolerance. */
+export function decode(cols) {
+  const digits = cols.slice(0, -2).map(c => DIGIT.indexOf(c));
+  const m = MULT[cols[cols.length - 2]], tol = TOL[cols[cols.length - 1]];
+  if (digits.some(d => d < 0) || m == null || tol == null) return null;
+  const n = digits.reduce((a, d) => a * 10 + d, 0);
+  const R = n * m;
+  return { n, m, R, tol, min: R * (1 - tol / 100), max: R * (1 + tol / 100) };
+}
+
+/* ------------------------------------------------- Lab 1: colour-code decoder and quiz */
+export function colorcode(root) {
+  let five = false, cols = ['org', 'blu', 'red', 'gld'], quiz = null, shown = true;
+  const opts = (list, cur, txt) => list.map(c => `<option value="${c}" ${c === cur ? 'selected' : ''}>${BANDS[c].name}${txt ? ` · ${txt(c)}` : ''}</option>`).join('');
+  const draw = () => {
+    const nd = five ? 3 : 2;
+    const roles = [...Array(nd)].map((_, i) => `${['1st', '2nd', '3rd'][i]} digit`).concat(['multiplier', 'tolerance']);
+    const d = decode(cols);
+    const sel = roles.map((r, i) => {
+      const list = i < nd ? DIGIT : i === nd ? Object.keys(MULT) : Object.keys(TOL);
+      const txt = i < nd ? c => DIGIT.indexOf(c) : i === nd ? c => MULT_TXT[c] : c => `±${TOL[c]}%`;
+      return `<label class="cc-b"><span>${r}</span><select data-b="${i}" aria-label="${r}">${opts(list, cols[i], txt)}</select></label>`;
+    }).join('');
+    const work = d ? `<ol class="steps cc-steps">
+        <li><div class="rule">Digits</div><div class="eq">${cols.slice(0, nd).map(c => DIGIT.indexOf(c)).join(' ')} → <b>${d.n}</b></div></li>
+        <li><div class="rule">Multiplier (${BANDS[cols[nd]].name})</div><div class="eq">${d.n} ${MULT_TXT[cols[nd]]} = <b>${ohms(d.R)}</b></div></li>
+        <li><div class="rule">Tolerance (${BANDS[cols[nd + 1]].name}) ±${d.tol}%</div><div class="eq">R<sub>min</sub> = ${ohms(d.R)} × ${Number((1 - d.tol / 100).toFixed(4))} = <b>${ohms(d.min)}</b></div>
+          <div class="eq">R<sub>max</sub> = ${ohms(d.R)} × ${Number((1 + d.tol / 100).toFixed(4))} = <b>${ohms(d.max)}</b></div></li></ol>` : '';
+    root.innerHTML = `<div class="cc widget"><h4>Colour-code decoder</h4>
+      <div class="cc-top"><div class="seg" data-g="n"><button type="button" data-n="4" class="${five ? '' : 'on'}">4 bands</button><button type="button" data-n="5" class="${five ? 'on' : ''}">5 bands</button></div>
+        <button type="button" class="btn sm ghost" data-quiz>${quiz ? 'Next resistor' : 'Quiz me on the kit'}</button></div>
+      <div class="cc-fig">${l1Bands(cols, roles.map(r => r.replace(' digit', '')))}</div>
+      ${quiz ? `<p class="cc-q">Quiz: what is this kit resistor? Work it out, then check.</p>` : `<div class="cc-sel">${sel}</div>`}
+      ${quiz && !shown ? `<button type="button" class="btn sm" data-show>Show the answer</button>` : work}
+      ${ILL('Reference tool. Your Table 1 and 2 entries come from your own resistors and your own reading of their bands.')}</div>`;
+    const s = root.querySelector('.cc-fig svg');
+    try { const bb = s.getBBox(); if (bb.width > 0) s.setAttribute('viewBox', `${bb.x - 6} ${bb.y - 6} ${bb.width + 12} ${bb.height + 12}`); } catch { /* not rendered */ }
+  };
+  root.addEventListener('change', e => {
+    const s = e.target.closest('select[data-b]');
+    if (!s) return;
+    cols[+s.dataset.b] = s.value;
+    draw();
+  });
+  root.addEventListener('click', e => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    if (b.dataset.n) { five = b.dataset.n === '5'; quiz = null; shown = true; cols = five ? ['brn', 'blk', 'blk', 'brn', 'brn'] : ['org', 'blu', 'red', 'gld']; }
+    else if (b.dataset.quiz != null) {
+      five = false;
+      let r; do { r = KIT[Math.floor(Math.random() * KIT.length)]; } while (quiz === r);
+      quiz = r; cols = codeOf(r); shown = false;
+    } else if (b.dataset.show != null) shown = true;
+    else return;
+    draw();
+  });
+  draw();
+  return {};
+}
+
+/* ------------------------------------------------- Lab 1: the kit list with its colour codes */
+export function kitcodes(root) {
+  const sw = cols => `<span class="kit-sw">${cols.map(c => `<i style="background:${BANDS[c].hex}" title="${BANDS[c].name}"></i>`).join('')}</span>`;
+  root.innerHTML = `<div class="kit widget"><h4>The kit’s resistors and their bands</h4>
+    <div class="kit-grid">${KIT.map(r => {
+      const c = codeOf(r);
+      return `<div class="kit-r">${sw(c)}<b>${ohms(r)}</b><small>${c.map(x => BANDS[x].name).join(' · ')}</small></div>`;
+    }).join('')}</div>
+    ${ILL('From the Lab 0 kit list: nominal values, all ¼ W, gold band = ±5%. If a part in your kit differs, trust the part in your hand.')}</div>`;
+  return {};
+}
+
+/* ------------------------------------------------- Lab 2: moving the reference point */
+export function groundsim(root) {
+  // nominal example only: 12 V across 220 Ω + 470 Ω + 1 kΩ
+  const I = 12 / 1690, abs = { A: 12, B: 12 - I * 220, C: I * 1000, D: 0 };
+  let ref = 'D';
+  const s = v => `${v > 0.004 ? '+' : v < -0.004 ? '−' : ''}${Math.abs(v).toFixed(2)} V`;
+  const draw = () => {
+    const v = Object.fromEntries(Object.entries(abs).map(([n, x]) => [n, s(x - abs[ref])]));
+    root.querySelector('.gs-fig').innerHTML = l2Series({ ref, v });
+    root.querySelectorAll('[data-ref]').forEach(b => b.classList.toggle('on', b.dataset.ref === ref));
+    root.querySelector('.gs-d').innerHTML = `Drops stay the same whatever the reference: V<sub>AB</sub> = ${(abs.A - abs.B).toFixed(2)} V, V<sub>BC</sub> = ${(abs.B - abs.C).toFixed(2)} V, V<sub>CD</sub> = ${(abs.C - abs.D).toFixed(2)} V.`;
+  };
+  root.innerHTML = `<div class="gsim widget"><h4>Try it: move the black probe (the reference)</h4>
+    <div class="seg" role="group" aria-label="Reference point">${['D', 'C', 'B', 'A'].map(n => `<button type="button" data-ref="${n}">Ground at ${n}</button>`).join('')}</div>
+    <div class="gs-fig fig-art"></div><p class="gs-d"></p>
+    ${ILL('Example with the <b>nominal</b> values (12 V, 220 Ω, 470 Ω, 1 kΩ), not your readings. Your Tables 3–6 come from the meter.')}</div>`;
+  root.querySelector('.seg').addEventListener('click', e => { const b = e.target.closest('[data-ref]'); if (b) { ref = b.dataset.ref; draw(); } });
+  draw();
+  return {};
+}
+
+/* ------------------------------------------------- Labs 2, 4, 5: sums and spreads from the student's own entries */
+export function sums(root, env, ctx) {
+  const cfg = ctx?.lab?.sums?.[ctx.arg];
+  if (!cfg) return {};
+  const nb = ctx.nb, g = k => nb.num(k);
+  const sumRow = r => {
+    const vals = r.parts.map(([k]) => g(k)), T = g(r.total[0]);
+    const ok = vals.every(v => v != null) && T != null;
+    const sum = ok ? vals.reduce((a, b) => a + b, 0) : null;
+    const d = ok && T ? ((sum - T) / T) * 100 : null;
+    const bar = ok && r.bar && T > 0 && vals.every(v => v >= 0)
+      ? `<div class="sbar" aria-hidden="true">${vals.map((v, i) => `<i class="s${i}" style="width:${Math.min(100, (v / Math.max(T, sum)) * 100).toFixed(2)}%" title="${r.parts[i][1].replace(/<[^>]+>/g, '')}"></i>`).join('')}</div>
+         <div class="sbar tot" aria-hidden="true"><i style="width:${Math.min(100, (T / Math.max(T, sum)) * 100).toFixed(2)}%"></i></div>` : '';
+    return `<div class="kc ${ok ? '' : 'wait'}"><b>${r.title}</b>
+      <div class="eq">${r.parts.map(([k, l]) => `${l} (${fmt(g(k), r.unit)})`).join(' + ')} = ${ok ? `<b>${fmt(sum, r.unit)}</b>` : '…'}
+      &nbsp;vs&nbsp; ${r.total[1]} = ${fmt(T, r.unit)}</div>${bar}
+      <div class="mean">${ok ? (d == null ? 'Off by —' : `Off by ${Math.abs(d).toFixed(1)}%`) : 'Fill in the values above to see this.'}</div></div>`;
+  };
+  const spreadRow = r => {
+    const vals = r.items.map(([k]) => g(k)), have = vals.filter(v => v != null);
+    const ok = have.length >= 2;
+    const lo = ok ? Math.min(...have) : null, hi = ok ? Math.max(...have) : null, ref = vals[0];
+    return `<div class="kc ${ok ? '' : 'wait'}"><b>${r.title}</b>
+      <div class="eq">${r.items.map(([k, l], i) => `${l}: ${fmt(vals[i], r.unit)}`).join(' · ')}</div>
+      <div class="mean">${ok ? `Largest − smallest = ${fmt(hi - lo, r.unit)}${ref ? ` (${(((hi - lo) / Math.abs(ref)) * 100).toFixed(1)}% of ${r.items[0][1]})` : ''}` : 'Fill in at least two of these to compare them.'}</div></div>`;
+  };
+  root.innerHTML = `<div class="kcl"><h4>${cfg.title}</h4>${cfg.rows.map(r => (r.items ? spreadRow(r) : sumRow(r))).join('')}
+    <p class="ill">${cfg.note || 'Worked only from numbers you typed.'}</p></div>`;
+  return { refresh: () => sums(root, env, ctx) };
+}
+
+/* ------------------------------------------------- Labs 1, 3: one calculator for any row of a big table */
+export function rowcalc(root, env, ctx) {
+  const def = ctx?.lab?.rowcalcs?.[ctx.arg];
+  if (!def) return {};
+  const sel = def.pickers.map(() => 0);
+  const draw = () => {
+    const pick = def.pickers.map(([label, opts], i) => `<div class="rc-pick"><span>${label}</span><div class="seg" role="group" aria-label="${label}">${opts.map((o, j) => `<button type="button" data-pk="${i}" data-i="${j}" class="${sel[i] === j ? 'on' : ''}">${o}</button>`).join('')}</div></div>`).join('');
+    root.innerHTML = `<div class="rowcalc">${pick}${calcHTML(ctx.nb, def.make(...sel))}</div>`;
+  };
+  root.addEventListener('click', e => {
+    const b = e.target.closest('[data-pk]');
+    if (!b) return;
+    sel[+b.dataset.pk] = +b.dataset.i;
+    draw();
+  });
+  draw();
+  return { refresh: draw };
+}
+
+/* ------------------------------------------------- Lab 3: I against V from the student's own readings */
+export function ivplot(root, env, ctx) {
+  const cfg = ctx?.lab?.plot;
+  if (!cfg) return {};
+  const nb = ctx.nb, W = 420, H = 280, L = 52, B = 40, T = 14, Rr = 14;
+  const nice = m => { if (!(m > 0)) return 1; const p = 10 ** Math.floor(Math.log10(m)), f = m / p; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * p; };
+  const draw = () => {
+    const series = cfg.series.map(s => ({ ...s, p: [[0, 0], ...s.pts.map(([v, i]) => [nb.num(v), nb.num(i)]).filter(([v, i]) => v != null && i != null)] }));
+    const all = series.flatMap(s => s.p);
+    const xm = Math.max(12, Math.ceil((Math.max(...all.map(p => p[0])) - 0.4) / 2) * 2), xd = xm / 2;   // 2 V grid like the sheet; a reading of 12.2 V still fits
+    const ym = nice(Math.max(1e-3, ...all.map(p => p[1])) * 1.05);
+    const X = v => L + (v / xm) * (W - L - Rr), Y = i => H - B - (i / ym) * (H - B - T);
+    let g = '';
+    for (let j = 0; j <= xd; j++) {
+      const xv = (xm / xd) * j;
+      g += `<path class="pg" d="M${X(xv)},${T} V${H - B}"/><text class="pt" x="${X(xv)}" y="${H - B + 18}" text-anchor="middle">${Number(xv.toPrecision(3))}</text>`;
+    }
+    for (let j = 0; j <= 4; j++) {
+      const yv = (ym / 4) * j;
+      g += `<path class="pg" d="M${L},${Y(yv)} H${W - Rr}"/><text class="pt" x="${L - 6}" y="${Y(yv) + 4}" text-anchor="end">${Number((yv * 1e3).toPrecision(3))}</text>`;
+    }
+    g += `<path class="pa" d="M${L},${T} V${H - B} H${W - Rr}"/>`;
+    g += `<text class="pt b" x="${(L + W) / 2}" y="${H - 4}" text-anchor="middle">measured V<tspan class="sb" dy="3">s</tspan><tspan dy="-3"> (V)</tspan></text>`;
+    g += `<text class="pt b" x="14" y="${(T + H - B) / 2}" text-anchor="middle" transform="rotate(-90 14 ${(T + H - B) / 2})">measured I (mA)</text>`;
+    series.forEach((s, k) => {
+      if (s.p.length < 2) return;
+      const pts = [...s.p].sort((a, b) => a[0] - b[0]);
+      g += `<path class="pl s${k}" d="${pts.map(([v, i], j) => `${j ? 'L' : 'M'}${X(v).toFixed(1)},${Y(i).toFixed(1)}`).join(' ')}"/>`;
+      g += pts.slice(1).map(([v, i]) => `<circle class="pp s${k}" cx="${X(v).toFixed(1)}" cy="${Y(i).toFixed(1)}" r="4"/>`).join('');
+    });
+    const slope = s => { const q = s.p.slice(1); if (!q.length) return null; const sxy = q.reduce((a, [v, i]) => a + v * i, 0), sxx = q.reduce((a, [v]) => a + v * v, 0); return sxx ? sxy / sxx : null; };
+    root.innerHTML = `<div class="ivp widget"><h4>${cfg.title}</h4>
+      <svg class="ivsvg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Current against voltage from your readings">${g}</svg>
+      <div class="legend">${series.map((s, k) => { const m = slope(s); return `<span><i class="s${k}"></i>${s.label}${s.p.length > 1 ? ` · ${s.p.length - 1} point${s.p.length > 2 ? 's' : ''}${m ? ` · slope ≈ ${Number((m * 1e3).toPrecision(3))} mA/V` : ''}` : ' · no points yet'}</span>`; }).join('')}</div>
+      <p class="ill">Plotted only from the V<sub>s</sub> and I you typed in Tables 2–5, plus the sheet’s 0 V, 0 mA row. Slope = best straight line through 0.</p></div>`;
+  };
+  draw();
+  return { refresh: draw };
 }
