@@ -5,6 +5,8 @@ import { UNITS } from '../courses/electra/src/core/units.js';
 
 const METROLOGY_MODULES = [['1', 'I'], ['2', 'II'], ['3', 'III'], ['4', 'IV'], ['5', 'V'], ['6', 'VI']];
 const METROLOGY_LAB_SIZE = 10; // every module lab has 10 problems
+const MATH_MODULES = ['1', '2', '3', '4', '5', '6', '7', '8'];
+const MATH_LAB_SIZE = 10; // every module lab has 10 problems; the practice test has 20
 
 export const COURSES = [
   {
@@ -65,6 +67,32 @@ export const COURSES = [
           ? { label: `${isRead(next[0]) ? 'Lab' : 'Read'} module ${next[1]}`, href: isRead(next[0]) ? `#/lab/${next[0]}` : `#/m/${next[0]}` }
           : { label: 'Shop projects', href: '#/' },
         more: [{ label: '3D measuring bench', href: '#/bench' }],
+      };
+    },
+  },
+  {
+    id: 'math',
+    path: 'courses/math/',
+    title: 'Mathematics for Engineering Technology I',
+    subject: 'MATH1160',
+    blurb: 'Algebra, exponents and scientific notation, equations and formulas, inequalities, factoring, algebraic fractions and radicals, with labs that check typed answers and a mixed practice test.',
+    progressKey: 'math.progress.v1',
+    summary(read) {
+      const d = read('math.progress.v1') || {};
+      const isRead = id => !!d.read?.[id];
+      const solved = key => (Array.isArray(d.labs?.[key]?.solved) ? d.labs[key].solved.length : 0);
+      const next = MATH_MODULES.find(id => solved(`lab-${id}`) < MATH_LAB_SIZE);
+      const test = solved('test-mixed');
+      return {
+        stats: [
+          ['Modules read', `${MATH_MODULES.filter(isRead).length}/8`],
+          ['Labs finished', `${MATH_MODULES.filter(id => solved(`lab-${id}`) >= MATH_LAB_SIZE).length}/8`],
+          ['Practice test', test ? `${test}/20` : 'Not started'],
+        ],
+        next: next
+          ? { label: `${isRead(next) ? 'Lab' : 'Read'} module ${next}`, href: isRead(next) ? `#/lab/${next}` : `#/m/${next}` }
+          : { label: 'Practice test', href: '#/test' },
+        more: [{ label: 'Practice test', href: '#/test' }].filter(() => !!next),
       };
     },
   },
