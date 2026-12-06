@@ -159,7 +159,7 @@ export const threeMember = {
   steps(s) {
     const L = fr(s.lo - s.b, s.a), H = fr(s.hi - s.b, s.a), o1 = s.loIn ? '≤' : '<', o2 = s.hiIn ? '≤' : '<';
     return [
-      `${s.b < 0 ? 'Add' : 'Subtract'} ${Math.abs(s.b)} in all three parts: ${m(s.lo - s.b)} ${o1} ${M(term(s.a, 'x'))} ${o2} ${m(s.hi - s.b)}.`,
+      s.b === 0 ? 'Nothing to add or subtract: only the number in front of x is left.' : `${s.b < 0 ? 'Add' : 'Subtract'} ${Math.abs(s.b)} in all three parts: ${m(s.lo - s.b)} ${o1} ${M(term(s.a, 'x'))} ${o2} ${m(s.hi - s.b)}.`,
       s.a > 0 ? `Divide all three parts by ${s.a}: ${M(ftxt(L))} ${o1} x ${o2} ${M(ftxt(H))}.`
         : `Divide all three parts by ${m(s.a)}. It’s negative, so <b>both signs reverse</b>: ${M(ftxt(L))} ${flip(o1)} x ${flip(o2)} ${M(ftxt(H))}, which reads ${M(ftxt(H))} ${o2} x ${o1} ${M(ftxt(L))}.`,
       `Interval notation: <b>${ivTxt(this.sol(s))}</b>.`,

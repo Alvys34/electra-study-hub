@@ -3,6 +3,9 @@
 import { M, D, checkExpr, pickNZ } from './util.js';
 import { poly, pmul, lin, term, join, gcd, m } from '../core/num.js';
 
+// A quadratic that does not factor over the integers (b² − 4ac is not a perfect square).
+const prime2 = ([a, b, c]) => { const D = b * b - 4 * a * c; return D < 0 || Math.round(Math.sqrt(D)) ** 2 !== D; };
+
 const factorInput = ph => ({ kind: 'expr', placeholder: ph, vars: ['x'] });
 
 // ---- common factor and difference of squares ----
@@ -12,10 +15,11 @@ export const common = {
   random(rng, spec = {}) {
     const t = spec.t ?? rng.int(0, 2);
     if (t === 0) {
-      let cs; do cs = [pickNZ(rng, -4, 6), rng.int(-6, 6), pickNZ(rng, -8, 8)]; while (gcd(gcd(cs[0], cs[1]), cs[2]) !== 1);
+      let cs; do cs = [rng.int(1, 6), rng.int(-6, 6), pickNZ(rng, -8, 8)]; while (gcd(gcd(cs[0], cs[1]), cs[2]) !== 1 || !prime2(cs));
       return { t, k: rng.pick([2, 3, 4, 5, 6]), p: rng.int(1, 2), cs };
     }
-    return { t, k: t === 2 ? rng.pick([2, 3, 5]) : 1, a: rng.int(1, 5), b: rng.int(1, 9) };
+    let a, b; do { a = rng.int(1, 5); b = rng.int(1, 9); } while (gcd(a, b) !== 1);
+    return { t, k: t === 2 ? rng.pick([2, 3, 5]) : 1, a, b };
   },
   target(s) {
     if (s.t === 0) return `${term(s.k, 'x', s.p)}(${poly(s.cs)})`;
@@ -85,7 +89,7 @@ export const trinomial = {
 // ---- sum and difference of cubes ----
 export const cubes = {
   id: 'cubes', name: 'Sum and difference of cubes', short: 'Cubes',
-  random: rng => ({ a: rng.int(1, 4), b: rng.int(1, 5), plus: rng.bool() }),
+  random(rng) { let a, b; do { a = rng.int(1, 4); b = rng.int(1, 5); } while (gcd(a, b) !== 1); return { a, b, plus: rng.bool() }; },
   sign: s => (s.plus ? 1 : -1),
   target(s) { const k = this.sign(s); return `${lin(s.a, k * s.b)}(${poly([s.a * s.a, -k * s.a * s.b, s.b * s.b])})`; },
   expanded(s) { return poly([s.a ** 3, 0, 0, this.sign(s) * s.b ** 3]); },

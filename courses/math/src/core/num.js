@@ -80,7 +80,9 @@ export const neg = x => (x < 0 ? `(−${Math.abs(x)})` : `${x}`);
 export const m = x => (x < 0 ? `−${Math.abs(x)}` : `${x}`);
 
 // Round to a number of decimal places without float noise; trims to a clean display string.
-export const round = (x, p) => Math.round((x + Number.EPSILON * Math.sign(x)) * 10 ** p) / 10 ** p;
+// Round half up without float surprises (4.550 + 40.3 + 9.60 = 54.45 must round to 54.5, not 54.4).
+export const round = (x, p) => { const r = Math.round(+(x * 10 ** p).toPrecision(12)) / 10 ** p; return +r.toPrecision(12); };
+export const roundSig = (x, n) => (x === 0 ? 0 : round(x, n - 1 - Math.floor(Math.log10(Math.abs(x)))));
 export function clean(x, p = 6) {
   const r = round(x, p);
   return (Object.is(r, -0) ? 0 : r).toString();

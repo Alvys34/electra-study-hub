@@ -6,7 +6,7 @@ import { fr, ftxt } from './num.js';
 const INF = /^\+?(inf|infinity|∞|oo)$/i, NINF = /^-(inf|infinity|∞|oo)$/i;
 
 function endpoint(s) {
-  const t = s.trim().replace(/[−–]/g, '-');
+  const t = s.trim().replace(/[−–]/g, '-').replace(/^([+-])\s+/, '$1');
   if (INF.test(t)) return Infinity;
   if (NINF.test(t)) return -Infinity;
   return numberOf(t);

@@ -1,7 +1,7 @@
 // exponents.js - Module 2 (sections 1.4 to 1.6): laws of exponents, zero and negative exponents,
 // scientific notation, and roots.
 import { M, D, checkExpr, checkNum, pickNZ } from './util.js';
-import { fr, ftxt, m, neg } from '../core/num.js';
+import { fr, ftxt, m, neg, roundSig } from '../core/num.js';
 import { numberOf } from '../core/expr.js';
 
 // ---- laws of exponents on monomials in x and y ----
@@ -81,7 +81,7 @@ const ZN = [
   rng => { const p = rng.int(2, 5), q = rng.int(2, 7); if (p === q) return null; return [`(${p}/${q})^(-2)`, `Flip the fraction to make the exponent positive: (${p}/${q})⁻² = (${q}/${p})².|Square top and bottom: ${q * q}/${p * p}.`]; },
   rng => { const a = rng.int(2, 6); return [`-${a}^2 + (-${a})^2`, `−${a}² means −(${a}²) = −${a * a}: the exponent only touches the ${a}.|(−${a})² = ${a * a}: the bracket squares the minus too.|Add: −${a * a} + ${a * a}.`]; },
   rng => { const a = rng.int(2, 3), b = rng.pick([2, 4]); return [`${a}^(-2) + ${b}^(-1)`, `${a}⁻² = 1/${a * a} and ${b}⁻¹ = 1/${b}.|Common denominator, then add.`]; },
-  rng => { const a = rng.int(2, 5), b = rng.int(2, 5); if (a === b) return null; return [`(${a}^(-1) - ${b}^(-1))^(-1)`, `Inside first: 1/${a} − 1/${b} = (${b} − ${a})/${a * b} = ${b - a}/${a * b}.|The outer −1 power flips it: ${a * b}/${b - a}.`]; },
+  rng => { const a = rng.int(2, 5), b = rng.int(2, 5); if (a === b) return null; return [`(${a}^(-1) - ${b}^(-1))^(-1)`, `Inside first: 1/${a} − 1/${b} = (${b} − ${a})/${a * b} = ${ftxt(fr(b - a, a * b)).replace('-', '−')}.|The outer −1 power flips it: ${ftxt(fr(a * b, b - a)).replace('-', '−')}.`]; },
 ];
 function fracTxt(v) {
   for (let d = 1; d <= 2000; d++) { const n = Math.round(v * d); if (Math.abs(n / d - v) < 1e-9) return ftxt(fr(n, d)); }
@@ -137,7 +137,10 @@ export const sci = {
     let mt = s.op === '*' ? s.a * s.b : s.a / s.b, e = s.op === '*' ? s.p + s.q : s.p - s.q;
     while (mt >= 10) { mt /= 10; e++; }
     while (mt < 1) { mt *= 10; e--; }
-    return { mt: Math.round(mt * 1e6) / 1e6, e };
+    mt = +mt.toPrecision(12);
+    let m3 = roundSig(mt, 3), e3 = e;
+    if (m3 >= 10) { m3 /= 10; e3++; }
+    return { mt, e, m3, e3 };
   },
   given(s) {
     if (s.kind === 'to') return `<span class="m big">${group(plain(s.digits, s.exp))}</span>`;
@@ -175,27 +178,30 @@ export const sci = {
       s.op === '*' ? `Multiply the numbers: ${s.a} × ${s.b} = ${+raw.toFixed(6)}. Add the exponents: ${sup(s.p)} + ${s.q < 0 ? `(${sup(s.q)})` : s.q} = ${sup(re)}.`
         : `Divide the numbers: ${s.a} ÷ ${s.b} = ${+raw.toFixed(6)}. Subtract the exponents: ${sup(s.p)} − ${s.q < 0 ? `(${sup(s.q)})` : s.q} = ${sup(re)}.`,
       raw >= 10 ? `${+raw.toFixed(6)} is 10 or more, so move the point one place left and add 1 to the exponent.` : raw < 1 ? `${+raw.toFixed(6)} is less than 1, so move the point one place right and take 1 off the exponent.` : 'The number is already between 1 and 10.',
-      `Answer: <b>${+mt.toPrecision(3)} × 10<sup>${sup(e)}</sup></b>.`,
+      `Answer: <b>${this.norm(s).m3} × 10<sup>${sup(this.norm(s).e3)}</sup></b>.`,
     ];
   },
   answer(s) {
     if (s.kind === 'from') return group(plain(s.digits, s.exp));
-    const { mt, e } = this.norm(s);
-    return `${s.kind === 'calc' ? +mt.toPrecision(3) : mant(s.digits)} × 10<sup>${sup(e)}</sup>`;
+    const { e, m3, e3 } = this.norm(s);
+    return s.kind === 'calc' ? `${m3} × 10<sup>${sup(e3)}</sup>` : `${mant(s.digits)} × 10<sup>${sup(e)}</sup>`;
   },
   typed(s) {
     if (s.kind === 'from') return plain(s.digits, s.exp);
     const { mt, e } = this.norm(s);
-    return { mt: String(s.kind === 'calc' ? +mt.toPrecision(3) : mant(s.digits)), e: String(e) };
+    const n = this.norm(s);
+    return s.kind === 'calc' ? { mt: String(n.m3), e: String(n.e3) } : { mt: mant(s.digits), e: String(e) };
   },
   check(v, s) {
     if (s.kind === 'from') return checkNum(v, this.value(s), { tol: 1e-12 });
     const { mt, e } = this.norm(s), a = numberOf(v.mt), b = numberOf(v.e);
     if (Number.isNaN(a) || Number.isNaN(b)) return { ok: false, parseOnly: true, msg: 'Fill in both boxes: the number and the power of ten.' };
     if (!Number.isInteger(b)) return { ok: false, msg: 'The power of ten is a whole number.' };
-    const same = Math.abs(a * 10 ** b - mt * 10 ** e) <= 0.006 * mt * 10 ** e;
+    // to: exact. calc: the exact value, or the mantissa rounded to 3 significant digits.
+    const n = this.norm(s), eq = (x, y) => Math.abs(x - y) <= 1e-9 * Math.abs(y);
+    const val = a * 10 ** b, same = eq(val, mt * 10 ** e) || (s.kind === 'calc' && eq(val, n.m3 * 10 ** n.e3));
     if (same && (a < 1 || a >= 10)) return { ok: false, msg: 'Right value, but the first number must be at least 1 and less than 10.' };
-    if (!same && Math.abs(a - mt) < 0.006 * mt && b === -e) return { ok: false, msg: 'Check the sign of the exponent.' };
+    if (!same && (eq(a, mt) || eq(a, n.m3 ?? mt)) && b === -e && e !== 0) return { ok: false, msg: 'Check the sign of the exponent.' };
     return same;
   },
 };

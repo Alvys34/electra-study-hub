@@ -52,3 +52,27 @@ test('typical slips get a helpful message, not just "wrong"', () => {
   assert.ok(checkAnswer(fe, 'none', sx).ok);
   assert.match(checkAnswer(fe, '3', sx).msg, /denominator zero/);
 });
+
+test('review fixes: fully factored, cancelled, rounded and exact', () => {
+  const ok = (id, v, s) => checkAnswer(DRILLS[id], v, s);
+  assert.match(ok('trinomial', '(4x-2)(x+3)', { p: 2, q: -1, r: 1, t: 3, g: 2 }).msg, /common factor/);
+  assert.match(ok('common', '2(x^2-9)', { t: 2, k: 2, a: 1, b: 3 }).msg, /factored/);
+  assert.ok(ok('common', '2(x-3)(x+3)', { t: 2, k: 2, a: 1, b: 3 }).ok);
+  assert.match(ok('simplify', '(x+3)(x+2)/((x+3)(x+1))', { t: 0, a: 3, b: 2, c: 1, k: 2 }).msg, /common factor/);
+  assert.ok(!ok('divmono', '(6x^3 - 3x^2 + 12x)/(3x)', { k: 3, p: 1, q: [2, -1, 4], fracLast: false }).ok);
+  assert.ok(ok('sci', '35 200 000', { kind: 'from', digits: '352', exp: 7 }).ok);
+  assert.ok(!ok('sci', { mt: '3.53', e: '5' }, { kind: 'to', digits: '352', exp: 5 }).ok);
+  assert.ok(ok('sci', { mt: '1.04', e: '1' }, { kind: 'calc', a: 6.9, b: 1.5, p: 0, q: 0, op: '*' }).ok);
+  assert.ok(ok('sigfig', '54.5', { kind: 'add', nums: ['4.550', '40.3', '9.60'] }).ok);
+  assert.ok(ok('sigfig', '9.2', { kind: 'mul', nums: ['3.05', '3.0'] }).ok);
+  assert.ok(ok('sigfig', '320000', { kind: 'round', x: 315000, n: 2 }).ok);
+  assert.ok(ok('words', '(- ∞, 3]', { set: [{ lo: -Infinity, hi: 3, loIn: false, hiIn: true }] }).ok);
+});
+
+test('generated factoring answers are always fully factored', () => {
+  const rng = makeRng(77);
+  for (const id of ['common', 'trinomial', 'cubes']) for (const spec of specsOf(DRILLS[id])) for (let i = 0; i < 300; i++) {
+    const s = DRILLS[id].random(rng, spec);
+    assert.ok(checkAnswer(DRILLS[id], DRILLS[id].typed(s), s).ok, `${id} ${JSON.stringify(s)}`);
+  }
+});

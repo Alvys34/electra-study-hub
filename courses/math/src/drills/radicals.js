@@ -66,12 +66,15 @@ export const fracSimp = {
     const t = spec.t ?? rng.int(0, 1);
     if (t === 0) {
       const k = rng.int(0, 2);
-      if (k === 0) return { t, k, a: [rng.int(1, 3), rng.pick([2, 3, 4])], b: [rng.int(1, 3), rng.pick([2, 3, 5, 6])], div: rng.bool() };
-      if (k === 1) return { t, k, a: [rng.int(1, 5), rng.pick([2, 3, 4])], b: [rng.pick([2, 3, 4]), rng.pick([3, 5])] };
+      const fracPair = (n1, d1, n2, d2) => n1 % d1 !== 0 && n2 % d2 !== 0 && n1 * d2 !== n2 * d1;
+      if (k === 0) { let a, b; do { a = [rng.int(1, 3), rng.pick([2, 3, 4])]; b = [rng.int(1, 3), rng.pick([2, 3, 5, 6])]; } while (!fracPair(...a, ...b)); return { t, k, a, b, div: rng.bool() }; }
+      if (k === 1) { let a, b; do { a = [rng.int(1, 5), rng.pick([2, 3, 4])]; b = [rng.pick([2, 3, 4]), rng.pick([3, 5])]; } while (!fracPair(...a, ...b)); return { t, k, a, b }; }
       const [c, q] = rng.pick([[8, 3], [27, 3], [4, 2], [16, 4], [9, 2], [16, 2]]);
-      return { t, k, c, q, e: q * rng.int(1, 3), p: rng.pick([1, 2, 3]) };
+      let p; do p = rng.pick([1, 2, 3]); while (p % q === 0);
+      return { t, k, c, q, e: q * rng.int(1, 3), p };
     }
-    return { t, n: rng.pick([3, 4, 5]), p: rng.pick([1, 2, 3, 5]), toExp: rng.bool() };
+    let n, p; do { n = rng.pick([3, 4, 5]); p = rng.pick([1, 2, 3, 5]); } while (p % n === 0);
+    return { t, n, p, toExp: rng.bool() };
   },
   parts(s) {
     if (s.t === 1) {

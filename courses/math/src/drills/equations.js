@@ -1,7 +1,7 @@
 // equations.js - Module 4 (sections 1.10 to 1.12): solving linear equations, rearranging formulas (literal
 // equations) and word problems.
 import { M, D, checkExpr, checkNum, pickNZ } from './util.js';
-import { fr, ftxt, term, join, m, neg } from '../core/num.js';
+import { fr, ftxt, term, join, m, neg, lcm } from '../core/num.js';
 import { makeRng } from '../../../../shared/rng.js';
 
 // Word problems are rebuilt from their own seed, so the text always matches the answer after a refresh.
@@ -19,7 +19,7 @@ export const linear = {
     }
     if (t === 1) {
       for (;;) {
-        const p = rng.pick([2, 3, 4, 5]), q = rng.pick([2, 3, 4, 6]), b = rng.int(-6, 6), c = rng.int(-6, 6), x = rng.int(-10, 12);
+        const p = rng.pick([2, 3, 4, 5]), q = rng.pick([2, 3, 4, 6]), b = pickNZ(rng, -6, 6), c = pickNZ(rng, -6, 6), x = rng.int(-10, 12);
         if (p === q) continue;
         const k = fr((x + b) * q - (x - c) * p, p * q);
         if (k.d === 1 && k.n !== 0) return { t, p, q, b, c, x, k: k.n };
@@ -53,12 +53,13 @@ export const linear = {
       ];
     }
     if (s.t === 1) {
-      const L = s.p * s.q;
+      const L = lcm(s.p, s.q), A = L / s.p, B = L / s.q;
+      const br = (k, inner) => (k === 1 ? `(${inner})` : `${k}(${inner})`);
       return [
         `<b>Clear the fractions:</b> multiply every term by the lowest common denominator ${L}.`,
-        `${M(`${s.q}(x ${s.b < 0 ? '-' : '+'} ${Math.abs(s.b)})`)} = ${M(`${s.p}(x ${s.c < 0 ? '+' : '-'} ${Math.abs(s.c)})`)} ${s.k < 0 ? '−' : '+'} ${Math.abs(s.k * L)}.`,
-        `Expand: ${M(join([term(s.q, 'x'), term(s.q * s.b, 'x', 0)]))} = ${M(join([term(s.p, 'x'), term(-s.p * s.c + s.k * L, 'x', 0)]))}.`,
-        `x terms left, numbers right: ${M(term(s.q - s.p, 'x'))} = ${m(-s.p * s.c + s.k * L - s.q * s.b)}, so x = <b>${M(ftxt(x))}</b>.`,
+        `${M(br(A, `x ${s.b < 0 ? '-' : '+'} ${Math.abs(s.b)}`))} = ${M(br(B, `x ${s.c < 0 ? '+' : '-'} ${Math.abs(s.c)}`))} ${s.k < 0 ? '−' : '+'} ${Math.abs(s.k * L)}.`,
+        `Expand: ${M(join([term(A, 'x'), term(A * s.b, 'x', 0)]))} = ${M(join([term(B, 'x'), term(-B * s.c + s.k * L, 'x', 0)]))}.`,
+        `x terms left, numbers right: ${M(term(A - B, 'x'))} = ${m(-B * s.c + s.k * L - A * s.b)}, so x = <b>${M(ftxt(x))}</b>.`,
         `<b>Check:</b> both sides come out to ${M(ftxt(fr(s.x + s.b, s.p)))}.`,
       ];
     }

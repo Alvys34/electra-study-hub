@@ -197,8 +197,8 @@ export function hasNegExp(n) {
 export function isSingleFraction(n) {
   let top = n;
   while (top.t === 'neg' || (top.t === 'paren')) top = top.a;
-  let divs = 0;
-  walk(top, k => { if (k.t === 'div') divs++; });
+  let divs = 0; // a number over a number, like (1/4)x², is a coefficient, not a fraction to combine
+  walk(top, k => { if (k.t === 'div' && (varsOf(k.a).size || varsOf(k.b).size)) divs++; });
   return top.t === 'div' ? divs === 1 : divs === 0;
 }
 

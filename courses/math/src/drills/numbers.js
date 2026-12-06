@@ -1,7 +1,7 @@
 // numbers.js - Module 1 (sections 1.1 to 1.3): kinds of numbers, signed numbers and order of operations,
 // significant digits and rounding approximate numbers.
 import { M, D, checkNum, choices } from './util.js';
-import { m, neg } from '../core/num.js';
+import { m, neg, round, roundSig } from '../core/num.js';
 
 const KINDS = ['Integer', 'Rational (not an integer)', 'Irrational', 'Imaginary'];
 const POOL = [
@@ -115,7 +115,6 @@ function sigCount(str) {
   if (s.includes('.')) { const digits = s.replace('.', '').replace(/^0+/, ''); return digits.length; }
   return s.replace(/^0+/, '').replace(/0+$/, '').length;
 }
-const roundSig = (x, n) => { if (x === 0) return 0; const p = n - 1 - Math.floor(Math.log10(Math.abs(x))); return Math.round(x * 10 ** p) / 10 ** p; };
 const fmtSig = (x, n) => { const p = n - 1 - Math.floor(Math.log10(Math.abs(x))); return p > 0 ? x.toFixed(p) : String(Math.round(x)); };
 const decimals = s => (s.includes('.') ? s.split('.')[1].length : 0);
 
@@ -179,7 +178,7 @@ export const sigfig = {
       return [
         `Add as usual: ${s.nums.join(' + ')} = ${+sum.toFixed(4)}.`,
         `When adding or subtracting, the answer keeps the <b>precision</b> (decimal places) of the least precise number. The least precise has ${p} decimal place${p === 1 ? '' : 's'}.`,
-        `Round to ${p} place${p === 1 ? '' : 's'}: <b>${sum.toFixed(p)}</b>.`,
+        `Round to ${p} place${p === 1 ? '' : 's'}: <b>${round(sum, p).toFixed(p)}</b>.`,
       ];
     }
     const n = Math.min(...s.nums.map(x => sigCount(x))), pr = s.nums.reduce((a, b) => a * Number(b), 1);
@@ -192,7 +191,7 @@ export const sigfig = {
   answer(s) {
     if (s.kind === 'count') return String(sigCount(s.str.replace(/\s/g, '')));
     if (s.kind === 'round') return fmtSig(roundSig(s.x, s.n), s.n);
-    if (s.kind === 'add') { const p = Math.min(...s.nums.map(decimals)); return s.nums.reduce((a, b) => a + Number(b), 0).toFixed(p); }
+    if (s.kind === 'add') { const p = Math.min(...s.nums.map(decimals)); return round(s.nums.reduce((a, b) => a + Number(b), 0), p).toFixed(p); }
     const n = Math.min(...s.nums.map(x => sigCount(x))); return fmtSig(roundSig(s.nums.reduce((a, b) => a * Number(b), 1), n), n);
   },
   typed(s) { return this.answer(s); },

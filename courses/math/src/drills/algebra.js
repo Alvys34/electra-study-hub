@@ -81,7 +81,7 @@ export const divMono = {
   id: 'divmono', name: 'Dividing by a monomial', short: 'Divide by monomial',
   random(rng) {
     const k = rng.pick([2, 3, 4, 5, -2, -3]), p = rng.int(1, 2);
-    const q = [rng.int(1, 4) * rng.pick([1, -1]), rng.int(-5, 5), pickNZ(rng, -6, 6)];
+    const q = [rng.int(1, 4) * rng.pick([1, -1]), pickNZ(rng, -5, 5), pickNZ(rng, -6, 6)];
     return { k, p, q, fracLast: rng.bool() };
   },
   parts(s) {
@@ -105,7 +105,7 @@ export const divMono = {
   },
   answer(s) { return M(this.parts(s).ans); },
   typed(s) { return this.parts(s).ans; },
-  check(v, s) { return checkExpr(v, this.parts(s).ans, { vars: ['x'] }); },
+  check(v, s) { return checkExpr(v, this.parts(s).ans, { form: 'expanded', vars: ['x'] }); },
 };
 
 // ---- long division of polynomials, written out step by step ----
@@ -114,6 +114,7 @@ export function longDivide(num, den) {
   let r = [...num];
   const dq = den.length - 1;
   while (r.length - 1 >= dq && r.some(c => c !== 0)) {
+    if (r[0] === 0) { r = r.slice(1); continue; } // that power of the quotient is 0: nothing to write
     const deg = r.length - 1, lead = r[0] / den[0], k = deg - dq;
     q[q.length - 1 - k] = lead;
     const sub = [...den.map(c => c * lead), ...Array(k).fill(0)];
@@ -176,8 +177,9 @@ export const remainder = {
   input: s => (s.kind === 'rem' ? { kind: 'num', placeholder: 'e.g. −7' } : { kind: 'mc', options: ['Yes, it is a factor', 'No, it is not a factor'] }),
   steps(s) {
     const R = peval(s.cs, s.r), deg = s.cs.length - 1;
-    const sub = s.cs.map((c, i) => `${i ? (c < 0 ? ' − ' : ' + ') : c < 0 ? '−' : ''}${Math.abs(c) === 1 && deg - i ? '' : Math.abs(c)}${deg - i ? `(${m(s.r)})${deg - i > 1 ? `<sup>${deg - i}</sup>` : ''}` : ''}`).join('');
-    const vals = s.cs.map((c, i) => c * s.r ** (deg - i));
+    const live = s.cs.map((c, i) => [c, deg - i]).filter(([c]) => c !== 0);
+    const sub = live.map(([c, p], i) => `${i ? (c < 0 ? ' − ' : ' + ') : c < 0 ? '−' : ''}${Math.abs(c) === 1 && p ? '' : Math.abs(c)}${p ? `(${m(s.r)})${p > 1 ? `<sup>${p}</sup>` : ''}` : ''}`).join('');
+    const vals = live.map(([c, p]) => c * s.r ** p);
     return [
       `Dividing by ${M(lin(1, -s.r))} leaves the remainder P(${m(s.r)}). Set x − ${neg(s.r)} = 0, so x = ${m(s.r)}.`,
       `P(${m(s.r)}) = ${sub}`,

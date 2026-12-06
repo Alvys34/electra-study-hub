@@ -41,7 +41,7 @@ export const simplify = {
   },
   answer(s) { return M(this.parts(s).ans); },
   typed(s) { return this.parts(s).ans; },
-  check(v, s) { const p = this.parts(s); return checkExpr(v, p.ans, { form: 'shorter', original: p.src, vars: ['x'] }); },
+  check(v, s) { const p = this.parts(s); return checkExpr(v, p.ans, { form: ['shorter', { cancel: [p.flip ? p.A : -s.a] }], original: p.src, vars: ['x'] }); },
 };
 
 // ---- multiply and divide ----
@@ -73,7 +73,7 @@ export const mulDiv = {
   },
   answer(s) { return M(this.parts(s).ans); },
   typed(s) { return this.parts(s).ans; },
-  check(v, s) { const p = this.parts(s); return checkExpr(v, p.ans, { form: 'shorter', original: p.src, vars: ['x'] }); },
+  check(v, s) { const p = this.parts(s); return checkExpr(v, p.ans, { form: ['shorter', { cancel: [-s.a, -s.c] }], original: p.src, vars: ['x'] }); },
 };
 
 // ---- add and subtract ----
