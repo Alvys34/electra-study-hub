@@ -4,7 +4,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { r2, toPolar, toRect, quadrant, refAngle, naiveAtan, correction, normDeg, C, add, sub, mul, div, inv, pol, fmtRect, fmtPolar, parseAns, isRight } from '../src/final/cx.js';
 import * as K from '../src/final/ckt.js';
-import { rng, complexQ, topicQ, mockSet, TOPIC_GEN, MOCK_PLAN } from '../src/final/gen.js';
+import { rng, complexQ, topicQ, mockSet, fullMockSet, TOPIC_GEN, EARLY_GEN, earlyQ, MOCK_PLAN, FULL_PLAN } from '../src/final/gen.js';
+import { COURSE_PATH, pathNeighbors, labelForPathHash } from '../src/final/path.js';
 
 const near = (a, b, tol = 0.01, msg = '') => assert.ok(Math.abs(a - b) <= tol, `${msg} ${a} vs ${b}`);
 /** Within half of the last digit the key shows (keys round at each step, so allow 0.1%). */
@@ -223,4 +224,50 @@ test('typed answers: text that is not a number is not "blank", so it gets a hint
   const g = grade(q, { vals: ['abc', ''] });
   assert.equal(g.empty, false); assert.equal(g.ok, false); assert.deepEqual(g.per, [null, null]);
   assert.equal(grade(q, { vals: ['5', '53,13'] }).ok, true);
+});
+
+/* ------------------------------------------------------------------ full-course path & cumulative practice */
+test('full-course study path: continuous order from Unit 1A through Unit 6 -> Unit 9 -> Power Triangle', () => {
+  assert.equal(COURSE_PATH[0].id, 'unit1a');
+  assert.equal(COURSE_PATH[0].lessonHash, '#/lesson/unit1a');
+  const u6 = pathNeighbors('unit6');
+  assert.equal(u6.prev.id, 'unit5');
+  assert.equal(u6.next.id, 'threephase');
+  assert.equal(u6.next.lessonHash, '#/final/threephase');
+  const y3 = pathNeighbors('threephase');
+  assert.equal(y3.prev.id, 'unit6');
+  assert.equal(y3.prev.lessonHash, '#/lesson/unit6');
+  assert.equal(COURSE_PATH[COURSE_PATH.length - 1].id, 'power');
+  assert.equal(pathNeighbors('power').next, null);
+  assert.equal(labelForPathHash('#/lesson/unit1a'), 'Unit 1A: Quantities & Units');
+  assert.equal(labelForPathHash('#/lesson/unit6/do'), 'Unit 6: Series–Parallel Circuits (Interactive lab)');
+  assert.equal(labelForPathHash('#/practice/unit3a'), 'Unit 3A practice');
+  assert.equal(labelForPathHash('#/final/mock'), 'Later-topics practice');
+  assert.equal(labelForPathHash('#/final/full-practice'), 'Full-course practice');
+});
+
+test('early-course generators produce valid worked questions across Units 1A-6', () => {
+  const R = rng(42);
+  const earlyTopics = Object.keys(EARLY_GEN);
+  assert.equal(earlyTopics.length, 10);
+  for (let i = 0; i < 600; i++) {
+    const t = earlyTopics[i % earlyTopics.length];
+    const q = earlyQ(R, t);
+    assert.equal(q.topic, t);
+    assert.ok(q.stem && q.steps.length, `${q.gen} has stem and steps`);
+    assert.doesNotMatch(JSON.stringify(q), /NaN|undefined|Infinity/, q.gen);
+    assert.equal(q.options.length, 4, q.gen);
+    assert.equal(new Set(q.options).size, 4, `${q.gen} distinct options: ${q.options}`);
+    assert.ok(q.correct >= 0 && q.correct < 4, q.gen);
+  }
+});
+
+test('full-course practice set mixes early units, wye-delta, and later topics deterministically', () => {
+  const a = fullMockSet(2026), b = fullMockSet(2026);
+  assert.equal(a.length, FULL_PLAN.length);
+  assert.deepEqual(a.map(q => q.stem), b.map(q => q.stem));
+  const topics = new Set(a.map(q => q.topic));
+  for (const must of ['unit1a', 'unit3a', 'unit5', 'unit6', 'threephase', 'rc', 'rl', 'ac', 'complex', 'reactance', 'impedance', 'power']) {
+    assert.ok(topics.has(must), `full-course set includes ${must}`);
+  }
 });

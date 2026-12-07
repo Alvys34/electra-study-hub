@@ -177,7 +177,7 @@ export const SHEETS = {
           <tr><td><b>S</b> apparent</td><td>what the supply delivers</td><td>VA</td><td>E·I, I²Z</td></tr></tbody></table>
           ${F('S = √(P² + Q²)<br>PF = P ÷ S = cos θ', true)}
           <p>Reactive power is also called <b>wattless</b> or <b>quadrature</b> power. In RLC, Q<sub>net</sub> = Q<sub>L</sub> − Q<sub>C</sub>.</p>
-          <p class="small muted">The formula sheet you get on Tuesday has only these P, Q and S formulas. Everything for capacitors and inductors you have to know yourself.</p>` },
+          <p class="small muted">What exact formula sheet is handed out in the exam room is unconfirmed (earlier notes mentioned P, Q and S only, while the pre-test PDF also shows wye–delta, RC/RL transients, and impedance/phase summaries). Memorise the core formulas so you’re covered either way.</p>` },
       { kicker: 'Power factor', title: 'Power factor',
         html: `<ul><li>PF = 1 (100%): purely resistive, θ = 0°. PF = 0: purely reactive.</li><li>Series: PF = R ÷ Z. Parallel: PF = I<sub>R</sub> ÷ I<sub>T</sub>.</li><li>Inductive loads (motors) have a <b>lagging</b> PF; capacitive loads a <b>leading</b> PF.</li><li>Low PF means the supply carries extra current for the same useful power. Industry aims for about 95% or better.</li></ul>
           ${ex('Example (sample Q7 style)', 'Series RL, 120 V, R = 40 Ω, X<sub>L</sub> = 30 Ω, I = 2.4 A', [['', 'P = 2.4² × 40 = 230.4 W'], ['', 'Q = 2.4² × 30 = 172.8 VAR'], ['', 'S = 120 × 2.4 = 288 VA; check √(230.4² + 172.8²) = 288 ✓'], ['', 'PF = 230.4 ÷ 288 = 80%; θ = 36.87° lagging']])}` },
@@ -245,6 +245,6 @@ export const SHEETS = {
   },
 };
 
-/** Recommended order on the index page. */
-export const ORDER = ['complex', 'ac', 'reactance', 'impedance', 'power', 'rc', 'rl', 'threephase'];
+/** Course order on the later-topics section (matches Brightspace Units 9-14a + Complex numbers). */
+export const ORDER = ['threephase', 'rc', 'rl', 'ac', 'complex', 'reactance', 'impedance', 'power'];
 export const TOPIC_NAMES = { complex: 'Complex numbers', ac: 'AC basics', reactance: 'Reactance', impedance: 'Impedance', power: 'Power triangle', rc: 'RC on DC', rl: 'RL on DC', threephase: 'Wye–delta & 3-phase' };

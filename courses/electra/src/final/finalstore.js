@@ -9,7 +9,8 @@ const blank = () => ({
   drill: { mode: 'r2p', level: 1, ...blankScore() },
   topics: {},          // id -> { read: bool, right, tries, streak, best }
   mock: { best: null, last: null, run: null },
-  last: null,          // last page visited, e.g. '#/final/complex/drill'
+  fullMock: { best: null, last: null, run: null },
+  last: null,          // last page visited, e.g. '#/lesson/unit1a' or '#/final/complex/drill'
 });
 
 function num(v) { return Number.isFinite(v) ? v : 0; }
@@ -35,6 +36,7 @@ function load() {
       drill: { ...b.drill, ...d, right: num(d.right), tries: num(d.tries), streak: num(d.streak), best: num(d.best) },
       topics: obj(s.topics),
       mock: { ...b.mock, ...obj(s.mock) },
+      fullMock: { ...b.fullMock, ...obj(s.fullMock) },
       last: typeof s.last === 'string' ? s.last : null,
     };
   } catch {
@@ -73,6 +75,17 @@ export const finalStore = {
     save();
   },
   dropRun() { state.mock.run = null; save(); },
+
+  fullMock() { return state.fullMock; },
+  startFullMock(run) { state.fullMock.run = run; save(); },
+  saveFullRun(run) { state.fullMock.run = run; save(); },
+  finishFullMock(result) {
+    state.fullMock.run = null;
+    state.fullMock.last = result;
+    if (!state.fullMock.best || result.score / result.total > state.fullMock.best.score / state.fullMock.best.total) state.fullMock.best = result;
+    save();
+  },
+  dropFullRun() { state.fullMock.run = null; save(); },
 
   setLast(hash) { state.last = hash; save(); },
   reset() { state = blank(); save(); listeners.forEach(fn => fn('reset')); },

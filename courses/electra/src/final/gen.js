@@ -5,6 +5,7 @@
 import { r2, n2, toPolar, toRect, refAngle, naiveAtan, quadrant, fmtRect, fmtPolar, normDeg, C, add, sub, mul, div, pol } from './cx.js';
 import * as K from './ckt.js';
 import { seriesCkt, parallelCkt, switchCkt } from './figs.js';
+import { EARLY_GEN, earlyQ } from './earlygen.js';
 
 /* =================================================================== random */
 export function rng(seed = Date.now()) {
@@ -673,4 +674,28 @@ export function mockSet(seed) {
   });
 }
 
-export { shuffle, pick };
+/** Full-course practice mix (22 questions): 10 early-course units (1A-6) + 12 later-course topics
+ *  including wye-delta & 3-phase, RC/RL transients, AC basics, complex R<->P, reactance, impedance,
+ *  and the power triangle. Deterministic for a seed. Not presented as official exam weighting. */
+export const FULL_PLAN = [
+  ['unit1a'], ['unit1b'], ['unit1c'], ['unit2a'], ['unit2b'],
+  ['unit3a'], ['unit4a'], ['unit4b'], ['unit5'], ['unit6'],
+  ['threephase', 'd2y'], ['threephase', 'line'],
+  ['rc', 'vc'], ['rl', 'tau'],
+  ['ac', 'rmspp'],
+  ['complex', 'r2p', 2], ['complex', 'p2r', 3],
+  ['reactance', 'cfrom'],
+  ['impedance', 'serRL'], ['impedance', 'parRC'],
+  ['power', 'sumPQ'], ['power', 'fromPQ'],
+];
+
+export function fullMockSet(seed) {
+  const R = rng(seed);
+  return FULL_PLAN.map(([topic, only, level]) => {
+    if (EARLY_GEN[topic]) return earlyQ(R, topic);
+    if (topic === 'complex') return complexQ(R, only, level, 'mc');
+    return TOPIC_GEN[topic](R, { only, form: 'mc' });
+  });
+}
+
+export { shuffle, pick, EARLY_GEN, earlyQ };

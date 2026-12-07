@@ -5,6 +5,8 @@ import { parseAnswer, close, eng, plain, sig, sup, pick, shuffle } from '../core
 import { store } from '../core/store.js';
 import { sfx, giveXP, burst, toast, celebrateSmall, celebrateBig } from '../core/fx.js';
 import { buddy } from '../ui/Buddy.js';
+import { finalStore } from '../final/finalstore.js';
+import { pathNeighbors } from '../final/path.js';
 
 // unit-less answers get powers of ten, never a bare SI prefix ("4.2 T" would read as tesla)
 /** A fixed-unit answer as typed digits, without float noise: 11.999999999999998 -> "12". */
@@ -38,6 +40,7 @@ export class PracticeSession {
 
   mount() {
     window.addEventListener('keydown', this.onKey);
+    if (this.unit) finalStore.setLast(location.hash || `#/practice/${this.unit.id}`);
     if (this.mode === 'review' && this.total === 0) {
       this.root.innerHTML = `<div class="ps"><div class="card c-done"><div class="hook-emoji">🧹</div><h2>Nothing to review</h2><p class="lead">Missed questions come back here with new numbers.</p><a class="btn primary" href="#/">Back to map</a></div></div>`;
       return;
@@ -52,8 +55,10 @@ export class PracticeSession {
       </div>
       ${this.unit ? this.skillBar() : ''}
       <div class="ps-dots" id="psDots"></div>
-      <div class="lp-stage" id="psStage"></div></div>`;
-    this.root.querySelector('#psBack').onclick = () => this.nav('#/');
+      <div class="lp-stage" id="psStage"></div>
+      ${this.pathBarHTML()}
+    </div>`;
+    this.root.querySelector('#psBack').onclick = () => this.nav(this.unit ? `#/lesson/${this.unit.id}` : '#/');
     this.root.querySelectorAll('.skill-chip').forEach(b => b.onclick = () => {
       this.skill = b.dataset.g || null;
       this.root.querySelectorAll('.skill-chip').forEach(x => x.classList.toggle('on', x === b));
@@ -70,6 +75,20 @@ export class PracticeSession {
     if (this.mode === 'review') return '🔁 Review your misses';
     if (this.mode === 'blitz') return '⚡ 90-second blitz';
     return `${this.unit.emoji} ${this.unit.code} · ${this.unit.title}`;
+  }
+
+  pathBarHTML() {
+    if (!this.unit) return '';
+    const nav = pathNeighbors(this.unit.id);
+    if (!nav) return '';
+    const { cur, next } = nav;
+    return `<nav class="ls-pathbar ls-pathbar-bottom ps-pathbar" aria-label="Study path navigation">
+      <div class="ls-path-btns">
+        <a class="ls-pbtn" href="${cur.lessonHash}">← Back to ${cur.unitLabel}</a>
+        <a class="ls-pbtn is-mid" href="#/final">Back to roadmap</a>
+        ${next ? `<a class="ls-pbtn is-next" href="${next.lessonHash}">Next: ${next.shortTitle} →</a>` : '<a class="ls-pbtn is-next" href="#/final/full-practice">Full-course practice →</a>'}
+      </div>
+    </nav>`;
   }
 
   skillBar() {
@@ -354,14 +373,17 @@ export class PracticeSession {
     const verdict = pct === 100 ? 'Flawless. 🏆' : pct >= 80 ? 'Exam-ready on this one. 💪' : pct >= 50 ? 'Getting there! One more round will lock it in.' : 'Good warm-up. Try the Learn cards again, then come back.';
     const missed = store.get().missed.length;
     const again = this.mode === 'review' ? '#/practice/review' : `#/practice/${this.mode}`;
+    const nav = this.unit ? pathNeighbors(this.unit.id) : null;
     this.root.querySelector('#psStage').innerHTML = `<div class="card c-done enter-r">
       <div class="score-ring" style="--p:${pct}"><span>${right}/${n}</span></div>
       <h2>${verdict}</h2>
       <div class="stats"><div><b>+${this.earned}</b><span>XP</span></div><div><b>${this.bestCombo}</b><span>best streak</span></div><div><b>${pct}%</b><span>first try</span></div></div>
       <div class="done-actions">
         <button class="btn primary big" id="again">↻ Another round</button>
+        ${nav ? `<a class="btn ghost" href="${nav.cur.lessonHash}">← Back to ${nav.cur.unitLabel}</a>` : ''}
+        ${nav?.next ? `<a class="btn ghost" href="${nav.next.lessonHash}">Next: ${nav.next.shortTitle} →</a>` : ''}
         ${missed ? `<a class="btn ghost" href="#/practice/review">🔁 Review misses (${missed})</a>` : ''}
-        <a class="btn ghost" href="#/">🗺️ Back to map</a>
+        <a class="btn ghost" href="${nav ? '#/final' : '#/'}">${nav ? 'Back to roadmap' : '🗺️ Back to map'}</a>
       </div></div>`;
     this.root.querySelector('#again').onclick = () => this.nav(again, true);
     const dots = this.root.querySelector('#psDots'); if (dots) dots.innerHTML = '';

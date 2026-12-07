@@ -215,9 +215,9 @@ function examWeek() {
   return `<section class="exam-week" aria-label="Exam prep">
     <a class="exam-card" href="#/final" style="--c:#38bdf8">
       <span class="exam-when">${when(new Date(2026, 11, 8), 'Tue 8 Dec')}</span>
-      <b>Theory final</b>
-      <span>Rectangular ⇄ polar trainer, AC, RC, RL and RLC sheets, power triangle, and a 20-question mock test.</span>
-      <span class="exam-go">Start prepping →</span>
+      <b>Full-course review for Test 2</b>
+      <span>One continuous study path from Unit 1A through AC, RLC, power &amp; wye–delta, plus full-course and later-topics practice.</span>
+      <span class="exam-go">Open study path →</span>
     </a>
     <a class="exam-card" href="#/labtest" style="--c:#34d399">
       <span class="exam-when">${when(new Date(2026, 11, 11), 'Fri 11 Dec')}</span>

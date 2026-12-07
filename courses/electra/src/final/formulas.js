@@ -1,5 +1,5 @@
 // formulas.js - the printable one-page summary for Test 2 (#/final/formulas), in our own words.
-// On the real test you only get P, Q and S: this is for studying, not to bring in.
+// What exact formula sheet is handed out in the exam room is unconfirmed: this is for studying, not to bring in.
 
 export const FORMULAS = [
   { title: 'Complex numbers', rows: [

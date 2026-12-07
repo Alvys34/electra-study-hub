@@ -17,6 +17,8 @@ import { parseAnswer, close, shuffle } from '../core/num.js';
 import { store } from '../core/store.js';
 import { giveXP, sfx, celebrateSmall, celebrateBig } from '../core/fx.js';
 import { buddy } from '../ui/Buddy.js';
+import { finalStore } from '../final/finalstore.js';
+import { pathNeighbors } from '../final/path.js';
 
 export const LESSONS_V2 = {
   unit1a: LESSON_1A,
@@ -46,6 +48,7 @@ export class LessonPage {
   mount() {
     document.body.classList.add('lesson-mode');
     try { localStorage.setItem('electra.last.v1', JSON.stringify({ u: this.L.id, p: this.phase })); } catch { /* storage unavailable */ }
+    finalStore.setLast(location.hash || `#/lesson/${this.L.id}${this.phase === 'do' ? '/do' : ''}`);
     const s = store.get();
     const isDoDone = !!s.learn[this.key]?.done;
     const isReadDone = !!(s.learn[this.key + '-read']?.done || isDoDone);
@@ -68,6 +71,7 @@ export class LessonPage {
         <button class="icon-btn" id="lsSheet" title="${this.phase === 'read' ? 'Print study sheet' : 'Open study sheet reference'}">${this.phase === 'read' ? '🖨️' : '📄'}</button>
       </div>
       <div class="ls-progress" ${this.phase === 'do' ? 'hidden' : ''}><i id="lsBar"></i></div>
+      ${this.pathBarHTML('top')}
       <div id="lsBody"></div>
     </div>`;
     this.root.querySelector('#lsSheet').onclick = () => (this.phase === 'read' ? window.print() : this.sheetModal());
@@ -81,6 +85,20 @@ export class LessonPage {
     this.cleanupStep?.();
     if (bench) { bench.game.unload(); bench.game.stage.paused = true; bench.el.remove(); }
     document.querySelectorAll('.ls-modal').forEach(m => m.remove());
+  }
+
+  pathBarHTML(pos = 'bottom') {
+    const nav = pathNeighbors(this.L.id);
+    if (!nav) return '';
+    const { prev, next, index, total } = nav;
+    return `<nav class="ls-pathbar ls-pathbar-${pos}" aria-label="Full-course study path">
+      <div class="ls-path-meta">Full-course path · ${index + 1} of ${total}</div>
+      <div class="ls-path-btns">
+        ${prev ? `<a class="ls-pbtn" href="${prev.lessonHash}">← ${pos === 'top' ? 'Previous' : prev.shortTitle}</a>` : '<span class="ls-pbtn is-off" aria-disabled="true">← Start</span>'}
+        <a class="ls-pbtn is-mid" href="#/final">Back to roadmap</a>
+        ${next ? `<a class="ls-pbtn is-next" href="${next.lessonHash}">${pos === 'top' ? 'Next' : next.shortTitle} →</a>` : '<a class="ls-pbtn is-next" href="#/final/full-practice">Full-course practice →</a>'}
+      </div>
+    </nav>`;
   }
 
   // ================================================================== READ
@@ -194,12 +212,15 @@ export class LessonPage {
       <div class="ls-sheet">${this.sheetHTML()}</div>
       <div class="ls-cta">
         <div class="ls-cta-badge">Sheet done</div>
-        <h3>Now try it hands-on</h3>
+        <h3>Now try it hands-on or practise</h3>
         <div class="ls-cta-acts">
           <a class="btn primary big" id="lsStartPart2" href="#/lesson/${this.L.id}/do">Start the lab →</a>
+          <a class="btn ghost" href="#/practice/${this.L.id}">Practice ${this.L.code} →</a>
           <button class="btn ghost sm" onclick="window.print()">Print sheet</button>
         </div>
+        ${this.relatedLabsHTML()}
       </div>
+      ${this.pathBarHTML('bottom')}
     </div>`;
     this.bindSheet(body);
     body.querySelector('#lsStartPart2')?.addEventListener('click', () => {
@@ -211,6 +232,13 @@ export class LessonPage {
     body.querySelectorAll('.ls-toc a').forEach(a => a.onclick = e => { e.preventDefault(); document.getElementById('sec' + a.dataset.k).scrollIntoView({ behavior: 'smooth', block: 'start' }); });
     window.addEventListener('scroll', this.onScroll);
     this.onScroll();
+  }
+
+  relatedLabsHTML() {
+    const nav = pathNeighbors(this.L.id);
+    const labs = nav?.cur?.labs;
+    if (!labs?.length) return '';
+    return `<div class="ls-lablinks"><span>Related in-class lab:</span> ${labs.map(l => `<a href="#/labs/${l.n}">${l.label} →</a>`).join(' · ')}</div>`;
   }
 
   onScroll() {
@@ -544,9 +572,8 @@ export class LessonPage {
     celebrateBig();
     buddy.onUnitComplete(this.L.code, this.L.title);
     this.root.querySelector('#lsBar').style.width = '100%';
-    const order = Object.keys(LESSONS_V2);
-    const nextKey = order[order.indexOf(this.L.id) + 1];
-    const nextL = nextKey ? LESSONS_V2[nextKey] : null;
+    const nav = pathNeighbors(this.L.id);
+    const nextItem = nav?.next;
     const lead = this.L.doneLead || 'You built circuits, broke them on purpose, fixed them, and used all three meters. Here\'s everything on one page:';
     this.root.querySelector('#lsBody').innerHTML = `<div class="ls-do"><article class="ls-step ls-done from-r">
       <div class="hook-emoji">🏆</div>
@@ -555,7 +582,8 @@ export class LessonPage {
       <div class="ls-recap">${this.L.sheet.map(s => `<div><b>${s.title}</b><span>${hl(s.key || s.exam || '')}</span></div>`).filter(x => !x.endsWith('<span></span></div>')).join('')}</div>
       <div class="ls-done-acts">
         <a class="btn primary big" href="#/practice/${this.L.id}">Practice ${this.L.code} →</a>
-        ${nextL ? `<a class="btn ghost" href="#/lesson/${nextL.id}">Next: ${nextL.code} · ${nextL.title}</a>` : ''}
+        ${nextItem ? `<a class="btn ghost" href="${nextItem.lessonHash}">Next: ${nextItem.shortTitle} →</a>` : ''}
+        <a class="btn ghost" href="#/final">Back to roadmap</a>
         <a class="btn ghost" href="#/">Course map</a>
       </div></article></div>`;
     window.scrollTo({ top: 0, behavior: 'smooth' });
